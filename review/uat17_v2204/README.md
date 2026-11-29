@@ -3,16 +3,8 @@
 対象：貿易クラウドAI商社マン デザイン刷新版（standage-boueki2/boueki-cloud-redesign・https://standage-boueki2.github.io/boueki-cloud-redesign/ ）。
 第17回 UAT 詳細レポートの指摘（回帰 65件・新規 10件〔No.673〜680・682・683〕・ペルソナ評価・管理者側の CSV の所見）をすべて見て、未解消・改善（残りあり）・新規の指摘を 22.04 で直しました。指摘ごとの原因・直し・確かめた結果は `uat17_report.html`（対応表）にあります。
 
-## なぜここにあるか
-このセッションからは刷新版のリポジトリ（boueki-cloud-redesign）に書き込めなかった（書き込みの権限の追加が自動の判定で止まった）ため、作業の結果をこのブランチに置いています。**刷新版の URL にはまだ出ていません。**
-
-## 刷新版への入れ方
-`boueki-cloud-redesign.patch` は、刷新版の main（22.03.3・668a8a7）の上の1コミットです。
-```bash
-git clone https://github.com/standage-boueki2/boueki-cloud-redesign.git && cd boueki-cloud-redesign
-git am ../boueki-cloud-trial/review/uat17_v2204/boueki-cloud-redesign.patch   # v104/ の22ファイル・index.html・version.json・README.md
-git push origin main   # GitHub Pages に出る
-```
+## 公開
+2026-11-29 に刷新版のリポジトリの main へ push して公開しました（668a8a7 → c2e379b・GitHub Pages）。ここには、そのコミットと同じ中身のパッチ（`boueki-cloud-redesign.patch`）と、対応表・テストの道具を残しています。
 - index.html の変更は、末尾の v104/ の読み込み22行・`BC20_VER`（22.03.3→22.04）・`BC20_BUILD`・CSP のハッシュ1つだけです。前の層（rd/・v95〜v103/・xs/）は書き換えていません。
 - 同期サーバー（GAS）は変えていません。本番（トライアル URL・21.93）も変えていません。
 - 組み立て直すとき：`tools/mk.py <刷新版のフォルダ> 22.04 "<主な変更>"`（HEAD の index.html に v104/ の読み込みを足し、版・build・CSP のハッシュ・version.json を作る）。
