@@ -1,0 +1,24 @@
+const L = require('../../tools/lib.cjs');
+const prof = process.argv[2] || 'prog_pet';
+(async () => {
+  const { browser, page, log } = await L.open({ profile: prof, acct: { code: 'BC-PROG-' + prof.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4) + '01', co: 'テスト' + prof, who: '大森' } });
+  const csp = []; page.on('console', m => { if (/Content Security Policy|Refused/.test(m.text())) csp.push(m.text().slice(0, 200)); });
+  await L.enter(page);
+  const st = async (lbl) => console.log(lbl, JSON.stringify(await page.evaluate(() => { const R = RDX.jnyNow(); const b = RDX._jny; return { now: R.S.map(s => s.no + ':' + s.n + '/' + s.m + '=' + s.pct), bar: b ? b.S.map(s => s.no + ':' + s.n + '/' + s.m) : null, v103: (() => { const x = V103STEP03(); return x.done + '/' + x.total + ' brk=' + (x.brk && x.brk.line); })(), errs: V104PROG.errs.slice(-3), n: V104PROG.n }; })));
+  await st('home');
+  await L.go(page, 'cty', 3000);
+  console.log((await L.text(page, '.stage')).slice(0, 900));
+  await st('cty');
+  await L.go(page, 'ops:reg', 3500);
+  const box = await page.evaluate(() => { const b = document.getElementById('v100fReg'); return b ? b.innerText : 'NO BOX'; });
+  console.log('=== box\n' + box);
+  const band = await page.evaluate(() => Array.from(document.querySelectorAll('.k-xsl .k-xslt span')).map(s => s.textContent).join(' | '));
+  console.log('band:', band);
+  await st('reg');
+  await L.go(page, 'deck', 3000);
+  const note = await page.evaluate(() => { const x = document.querySelector('[data-v103doc-note="620"]'); return x ? x.textContent : 'no-620-note'; });
+  console.log('deck note:', note);
+  await st('deck');
+  console.log('errors', JSON.stringify(log.errors.slice(0, 5)), 'csp', csp.length);
+  await browser.close();
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -1,0 +1,20 @@
+const L = require('../../tools/lib.cjs');
+const prof = process.argv[2] || 'prog_pet';
+(async () => {
+  const { browser, page, log } = await L.open({ profile: prof, acct: { code: 'BC-PROG-' + prof.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4) + '01', co: 'テスト' + prof, who: '大森' } });
+  await L.enter(page);
+  await L.go(page, 'cty', 3000);
+  const r = await page.evaluate(() => { const bx = Array.from(document.querySelectorAll('input[type=checkbox]')).filter(x => x.closest('[id], div') && x.offsetParent); return bx.slice(0, 6).map(x => (x.parentElement.innerText || '').trim() + ':' + x.checked + ':' + (x.dataset ? JSON.stringify(x.dataset) : '')); });
+  console.log(r.join('\n'));
+  await page.evaluate(() => { const bx = Array.from(document.querySelectorAll('input[type=checkbox]')).filter(x => x.offsetParent); bx.forEach((x, i) => { if (i < 3 && !x.checked) x.click(); if (i >= 3 && x.checked) x.click(); }); });
+  await page.waitForTimeout(500);
+  await page.click('#v54rCtyGo');
+  await page.waitForTimeout(2500);
+  await L.dismissFirstRun?.(page);
+  console.log(JSON.stringify(await L.overlays(page)).slice(0, 600));
+  console.log('--- cty after'); console.log((await L.text(page, '.stage')).slice(0, 900));
+  const st = await page.evaluate(() => ({ ctySel: JSON.stringify(TEN.ctySel || {}).slice(0, 300), jny: RDX.jnyNow().S.map(s => s.no + ':' + s.n + '/' + s.m + ':' + s.it.map(x => (x.ok ? '✓' : '✗') + x.t).join('|').slice(0, 300)) }));
+  console.log(JSON.stringify(st, null, 1));
+  await L.shot(page, __dirname + '/p3.png');
+  await browser.close();
+})().catch((e) => { console.error(e); process.exit(1); });

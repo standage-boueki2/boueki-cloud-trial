@@ -1,0 +1,258 @@
+<title>第17回UAT 対応表</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* 帳票の一覧：見出し → 要約の1行 → 担当の札で絞れる表（スマホでは1件1枚） */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #14202e; --ink2: #4a5868; --ink3: #7a8796; --line: #dfe4ea;
+  --navy: #0a2a4a; --accent: #e0761a; --accent-bg: #fff2e4;
+  --good: #1f7a45; --good-bg: #e8f5ed; --warn: #9a5a00; --warn-bg: #fff4dc; --crit: #b42318; --crit-bg: #fdecea; --info: #1d5fa8; --info-bg: #e9f1fb;
+  --f-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e141b; --panel: #151d27; --ink: #e6ebf1; --ink2: #b3bfcc; --ink3: #8593a3; --line: #263241;
+  --navy: #9cc3ef; --accent: #f29a4a; --accent-bg: #33230f;
+  --good: #6fd19a; --good-bg: #12301f; --warn: #f0c060; --warn-bg: #33280f; --crit: #ff8a7d; --crit-bg: #3a1714; --info: #8ab8f0; --info-bg: #13243a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e141b; --panel: #151d27; --ink: #e6ebf1; --ink2: #b3bfcc; --ink3: #8593a3; --line: #263241;
+  --navy: #9cc3ef; --accent: #f29a4a; --accent-bg: #33230f;
+  --good: #6fd19a; --good-bg: #12301f; --warn: #f0c060; --warn-bg: #33280f; --crit: #ff8a7d; --crit-bg: #3a1714; --info: #8ab8f0; --info-bg: #13243a; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.7; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+header { display: grid; gap: 8px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; color: var(--ink3); }
+h1 { margin: 0; font-size: clamp(22px, 3.2vw, 30px); line-height: 1.35; color: var(--navy); text-wrap: balance; }
+.lead { margin: 0; color: var(--ink2); max-width: 70ch; }
+.mono { font-family: var(--f-mono); font-size: .92em; font-variant-numeric: tabular-nums; }
+.state { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; border: 1px solid transparent; white-space: nowrap; }
+.pill.ok { background: var(--good-bg); color: var(--good); }
+.pill.wait { background: var(--warn-bg); color: var(--warn); }
+.pill.na { background: var(--info-bg); color: var(--info); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; }
+.stat b { font-size: 24px; font-variant-numeric: tabular-nums; color: var(--navy); line-height: 1.2; }
+.stat span { font-size: 12px; color: var(--ink2); }
+section { display: grid; gap: 12px; }
+h2 { margin: 0; font-size: 17px; color: var(--ink); }
+.note { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; }
+.note p, .note ul { margin: 0; }
+.note ul { padding-left: 1.2em; display: grid; gap: 4px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters .lbl { font-size: 12px; color: var(--ink3); margin-right: 2px; }
+.chip { font: inherit; font-size: 12.5px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink2); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: var(--bg); }
+.chip:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#q { font: inherit; font-size: 13px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); min-width: 0; width: min(260px, 100%); }
+.count { font-size: 12px; color: var(--ink3); }
+.tbl { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; min-width: 900px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+th { font-size: 12px; color: var(--ink3); font-weight: 500; background: var(--bg); position: sticky; top: 0; }
+tr:last-child td { border-bottom: 0; }
+td.no { white-space: nowrap; font-family: var(--f-mono); font-weight: 500; color: var(--navy); }
+td.st { white-space: nowrap; }
+.tag { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 6px; white-space: nowrap; }
+.t-new { background: var(--crit-bg); color: var(--crit); }
+.t-open { background: var(--warn-bg); color: var(--warn); }
+.t-part { background: var(--info-bg); color: var(--info); }
+.t-unk { background: var(--bg); color: var(--ink2); border: 1px solid var(--line); }
+.t-done { background: var(--good-bg); color: var(--good); }
+.pri { font-size: 11px; color: var(--crit); font-weight: 700; margin-left: 4px; }
+.area { font-size: 12px; color: var(--ink2); white-space: nowrap; }
+.res { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 6px; }
+.r-fix { background: var(--good-bg); color: var(--good); }
+.r-keep { background: var(--bg); color: var(--ink2); border: 1px solid var(--line); }
+.r-lim { background: var(--warn-bg); color: var(--warn); }
+.cell-k { display: none; }
+@media (max-width: 760px) {
+  table, thead, tbody, tr, td { display: block; min-width: 0; }
+  thead { display: none; }
+  .tbl { background: transparent; border: 0; overflow: visible; }
+  tr { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; padding: 6px 0; }
+  td { border: 0; padding: 4px 14px; }
+  .cell-k { display: block; font-size: 11px; color: var(--ink3); }
+}
+footer { font-size: 12px; color: var(--ink3); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">貿易クラウドAI商社マン デザイン刷新版 ・ 2026-11-29</div>
+    <h1>第17回UAT 対応表（版 22.03.3 → 22.04）</h1>
+    <p class="lead">第17回 UAT 詳細レポートの指摘を1件ずつ見て、未解消・改善・新規の指摘をすべて 22.04 で直しました。各行に、原因・直し・確かめた結果を書いています。三井シート「改修一覧（大森パート）」の更新にそのまま使えます。</p>
+    <div class="state">
+      <span class="pill ok">直した版：22.04（build <span class="mono" id="build">—</span>）</span>
+      <span class="pill wait" id="deploy">刷新版の URL にはまだ出していません（反映の許可待ち）</span>
+    </div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <section>
+    <h2>確かめ方と、確かめられなかったこと</h2>
+    <div class="note">
+      <ul>
+        <li>刷新版をこの環境で動かし、Playwright（Chromium）で画面を操作して確かめました。同期サーバーは代役、AI は内蔵エンジンです。UAT と同じ状態（8カテゴリーの商品・UAT の数字のレート・台帳の重なり など）を作って再現し、直したあとの表示と数字を照らし合わせました。</li>
+        <li>見積から PI への数字は、UAT の正解値 16パターンすべてと一致しました（A 600個×$4.80＝$2,880 〜 H 500袋×$4.00＝$2,000）。</li>
+        <li>全画面の回帰：荷主（食品・工業部品・化粧品・ペット用品の見本 各31画面）・物流会社・管理コンソールで、ページのエラー 0・CSP の違反 0。</li>
+        <li><b>本物の AI と本物の同期サーバーでは確かめていません</b>（この環境から届かないため）。AI の答えが原因の指摘（例文・強みの重複・項目の取り違え・バイヤーの件数）は、AI の答えを UAT と同じ形で差し込んで確かめています。次回の UAT で、本物の AI での再確認をお願いします。</li>
+        <li>シンガポール CPSO の公式サイトのリンクは、この環境から開けないため「要確認」と明記しています。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>指摘ごとの対応</h2>
+    <div class="filters" role="group" aria-label="対象で絞り込む">
+      <span class="lbl">対象</span>
+      <button class="chip" type="button" data-f="area" data-v="" aria-pressed="true">すべて</button>
+      <button class="chip" type="button" data-f="area" data-v="荷主" aria-pressed="false">荷主</button>
+      <button class="chip" type="button" data-f="area" data-v="物流会社" aria-pressed="false">物流会社</button>
+      <button class="chip" type="button" data-f="area" data-v="管理者" aria-pressed="false">管理者</button>
+      <button class="chip" type="button" data-f="area" data-v="全体" aria-pressed="false">全体</button>
+    </div>
+    <div class="filters" role="group" aria-label="UAT の判定で絞り込む">
+      <span class="lbl">UAT の判定</span>
+      <button class="chip" type="button" data-f="uat" data-v="" aria-pressed="true">すべて</button>
+      <button class="chip" type="button" data-f="uat" data-v="新規" aria-pressed="false">新規</button>
+      <button class="chip" type="button" data-f="uat" data-v="未解消" aria-pressed="false">未解消</button>
+      <button class="chip" type="button" data-f="uat" data-v="改善" aria-pressed="false">改善（残りあり）</button>
+      <button class="chip" type="button" data-f="uat" data-v="確認できず" aria-pressed="false">確認できず</button>
+      <button class="chip" type="button" data-f="uat" data-v="解消" aria-pressed="false">解消</button>
+      <label class="lbl" for="q" style="margin-left:6px">番号・言葉</label>
+      <input id="q" type="search" placeholder="例：609、PI、レート">
+      <span class="count" id="count"></span>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>No.</th><th>UAT の判定</th><th>対象</th><th>原因</th><th>22.04 の直し</th><th>確かめた結果</th><th>対応</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>次回の UAT で特に見てほしい所</h2>
+    <div class="note">
+      <ul>
+        <li>No.609：見積・条件の下書きを保存してから PI を作る。数量・単価・お相手・建値・有効期限が手入力なしで入るか（全カテゴリー）。</li>
+        <li>No.674・613・653：本物の AI でヒアリングをしたとき、例文が表示中の商品のものか、強みが重ならないか、年齢・ピース数・内容量が材質表に入らないか。</li>
+        <li>No.615・620・636・649：同じ商品で、現在地バー・規制の画面・バイヤー画面・書類の画面の STEP の数が同じか。</li>
+        <li>No.677・626・628：物流会社のレート管理の突出レート、B/L の容積の差額、スポット見積の入力と送信。</li>
+        <li>No.598：管理コンソールの AI タブの「見本で見え方を確かめる」で、上限接近の警告（80%・95%・100%）の見え方。</li>
+        <li>No.673・680：作業中に新しい版が出たとき、帯に「いま表示中 → 新しい版」が出ること、「あとで」で同じ版が出直さないこと。</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>v104/ の各ファイルの先頭に、指摘ごとの原因と直しを書いています。直しはすべて前の層を包む形で、切り替え（各層の opt）で前の動きに戻せます。</footer>
+</div>
+
+<script>
+const BUILD = "21a842ec784b";
+// [No, UAT の判定, 優先, 対象, 原因, 直し, 確かめ, 対応(fix|keep|lim)]
+const R = [
+["609","未解消","最優先","荷主・見積→PI","見積の下書きは文面を作るだけで PI に何も渡していなかった。PI の国は販売先国の1つ目に固定で、相手が2つ目以降の国だと見本の相手のまま。商品名・建値の付いた数量帯の表を「品番ごとの表」と読み、単価を「要確認」にしていた。","PI を作るとき、最新の下書きの数量・単価（数量帯）・相手・建値・支払・有効期限を「受注内容を編集」と同じ道で入れる。相手の国に PI の国を合わせる。後で保存した方を優先。PI の上に「どの下書きから作ったか」を表示。","UAT の正解値 16パターンすべて一致（A $2,880／$4,300 … G 99セット $1,188・H $2,000）。相手が2つ目の国でも相手の国の PI になる。","fix"],
+["678","新規","中","荷主・PI 番号","番号が「品番の先頭6文字－年月－01」固定。品番の無い商品は全部 NEW-PI-2611-01、数字で始まる品番は PI が入らない。","案件番号を「英文社名の頭文字－登録年月－連番」で商品ごとに1回だけ決めて保存。同じ会社の中で重ならない。見本と同じ形（例 SHW-PI-2611-01）。","同じ会社の5商品で SHW-PI-2611-01〜05。作り直しても番号は変わらない。","fix"],
+["679","新規","低","荷主・価格有効期限","「3か月後」は暦の月（11/29→2/28）、「期限を延ばす＋3か月」は90日（→2/27）で数えていた。","暦の月に統一（その月に無い日は月末）。ボタンに日付を出し、数え方を1行で説明。","＋1か月＝2026/12/29、＋3か月＝2027/2/28 がどの画面でも同じ。","fix"],
+["624","未解消","","荷主・署名","名前は英字のときだけ署名に入れる決まりで、「大森」は【…】のまま。書類の署名欄はいつも [To be confirmed]。","ローマ字の候補（かなはヘボン式、漢字はよくある姓名の読み）と英文社名を、見積の文面・署名欄・書類の署名欄に入れ「要確認」を付ける。未登録のメール・住所の行は【】で残さず省く。","署名「Omori / 英文社名」、文面の【】0個。読みの表に無い漢字の名前は今まで通り【…】。","fix"],
+["633","未解消","","荷主・該非判定","「該非判定をしました」は日付だけを記録し、結果は別の欄。STEP03 は日付で「済み」、PI は結果が無く DRAFT のまま。","押すとその場で結果（非該当／該当・許可あり／許可まだ）を選んで記録。STEP03 は結果があるときだけ済み。該非判定書を求めない商品（G・H）にも行を出す。","軸受：選ぶ前 0/5 → 非該当で 1/5、PI の輸出管理も OK。食品でも行が出る。","fix"],
+["630","改善","","荷主・STEP07","PI の項目は単価・合計が入って ✓ になる作り。自動の PI が「要確認」だったため 0%。分母は「PI＋この出荷に要る書類」で商品と国で変わる。","No.609 の直しで、PI を作った時点で STEP07 が進む。分母が商品と国で違う理由の説明を足した。","PI 作成直後に 1/7（14%）。","fix"],
+["615","未解消","","荷主・STEP03","国ごとの手続きの数を控えに入れて使い回すとき、控えの鍵に「決まりの数・商品の印」が無く、読み込みの途中で数えた古い答えが残っていた。","鍵に決まりの数・商品の印・分野などを入れて数え直す関数に一本化。現在地バー・規制の箱・タブ・帯・書類・バイヤー画面が同じ数を読む。分母の内訳（国ごと）と、数が変わった理由（例：HS が変わり 2項目増えた）を表示。","9画面すべてでバーと各画面の数が一致。全部済ませるとタブ ✓・帯 100%・バー 7/7。","fix"],
+["631","未解消","","荷主・規制タブ","No.615 と同じ原因。","No.615 と同じ。","No.615 と同じ。","fix"],
+["620","未解消","","荷主・STEP01/04","資料の完成度を「21項目＋資料を作った」の 22 で数え、21 に直すのは描くときだけだった。","どこで読んでも資料の画面の完成度（21項目）と同じ数。作ったかどうかは別に表示。","全画面で 9/21・15/21 のように同じ数。","fix"],
+["636","未解消","","荷主・STEP02","進出希望国の欄から AI の分析をせずに国を確定でき、STEP02 は分析の記録だけを見ていた。","確定したら STEP02 は 2/2。文言は「確定済み（AI の分析は使わずに確定）」に。確定はそのままで「4つの観点で比べる」ボタンを足した。","G・H と同じ流れで 2/2。比べても確定は変わらない。","fix"],
+["675","新規","中","荷主・STEP02","No.636 と同じ。","No.636 と同じ。","No.636 と同じ。","fix"],
+["649","未解消","","荷主・STEP05","準備点は8点満点の点数で項目数ではないのに、「7/7項目」と「8点」を同じ札に並べていた。","札は「規制調査 7/7項目・済み」だけにし、点数の内訳はマウスを乗せると出す。準備点も同じ数え方に。","「貴社の準備 18／25点」の中に規制の8点が正しく入る。","fix"],
+["655","改善","","荷主・根拠の確認","先に描かれたボタンは根拠のダイアログを通らず1クリックで済みになっていた。","「対応済みにする」「確かめました」は、どこで押しても同じ根拠のダイアログを通す。済みの行に根拠（または自己申告）を表示。","表の行・箱の両方でダイアログ。やめると未対応のまま。","fix"],
+["674","新規","高","荷主・ヒアリング","ペット用品の例の表が、猫用爪とぎベッドの見本だけから作られていた。","ペット用品をフード・おやつ／用品、犬／猫に分け、例は表示中の商品から作る。見本だけの言葉（爪とぎ・段ボール・抹茶 等）を含む例は差し替える。","H（犬用おやつ）の例は「Dog Treats – Additive-free Chicken Breast Jerky 200g」・HS 2309.10。","fix"],
+["618","改善","","荷主・根拠チェック","No.674 と同じ。","No.674 と同じ。","No.674 と同じ。","fix"],
+["657","未解消","","荷主・ヒアリング／バイヤー","例文は毎回作り直し、AI の質問は届いた順。バイヤーは毎回 AI に聞き直していた。","例文は商品ごとに決まった形に。AI の質問は決まった話題の順に並べ、ほぼ同じ質問はまとめる。バイヤーは同じ条件で14日以内のリストがあればそれを開く（作り直しも選べる）。","同じ質問を順を変えて入れても同じ順。2回目のバイヤーは同じ件数・並び。AI の質問の文そのものは AI が書くため、順・重複・例だけを固定。","lim"],
+["612","未解消","","荷主・ヒアリング","「不明」の答えと AI のメモを言葉の似かたで結んでいたため、言い方の違う質問は未解決のまま残った。","AI の質問は届いたときに1つのメモに結び、答えと一緒に保存。","F と同じ入力で「不明と回答 3件・未解決 0件」。","fix"],
+["613","未解消","","荷主・強み","強みを文字どおりに比べていた。","助詞・句読点を除いて比べ、同じ・ほぼ同じ強みは長い方にまとめる。","木桶で天然醸造／木桶天然醸造、無添加／無添加で安心 などが1つに。「国産」と「国産鶏ささみ100%」は別のまま。","fix"],
+["614","未解消","","荷主・材質表","AI の答えをそのまま材質表に入れていた。","保存と表示の前に表を整える：項目の無い行を「部位：材質」に分け、年齢・ピース数・セット内容・内容量は④の欄へ。AI が落とした材質の語は答えから拾い直す。空の行を作らない。","G：本体＝ブナ材／塗装＝水性塗料、④ 対象年齢3歳以上・24ピース。H：④ 内容量 200g。F：セット内容は④へ。","fix"],
+["619","未解消","","荷主・材質表","No.614 と同じ。","No.614 と同じ。","No.614 と同じ。","fix"],
+["653","未解消","","荷主・項目の取り違え","No.614 と同じ。","No.614 と同じ。","No.614 と同じ。","fix"],
+["617","未解消","","荷主・寸法","寸法は × でつないだ数だけを読み、「内径20mm」が落ちていた。","名前の付いた寸法も読み「φ47×14（内径20）」と保存。置けない寸法は「寸法の補足」に残す。","内径・外径・幅がすべて残る。容積の計算は 47 と 14 のまま。","fix"],
+["543","改善","","荷主・原材料","同じ見出し（原材料名／原材料／原料）の行を別々に出していた。アレルゲンの行が「大豆・米（国産・食塩」と崩れていた。","同じ見出しで中身の重なる行はまとめる。アレルゲンの行はアレルゲンの名前だけ。","A は「原材料名」と「アレルゲン 大豆」の2行。","fix"],
+["635","未解消","","荷主・商品写真","画像の中身を見ずに、1枚あれば使える写真として数えていた。","画像の色の数を見て、単色の背景と文字だけの画像は「仮の画像の可能性」と出し、「このまま使う」を選ぶまで数えない。","仮の画像2枚は検出、写真らしい画像・白背景の商品写真は検出しない。","fix"],
+["650","未解消","","荷主・バイヤー表","「公式サイトを確かめた組 → 確かめられなかった組」で先に分け、点数の順は組の中だけだった。","表は見込みの点の高い順だけで並べる（同点は確かめた会社が先）。表の上に「並び：点の高い順」。","未確認で43点の会社が4位に入る。","fix"],
+["622","未解消","","荷主・バイヤー要約","要約は「URL があって確かめに失敗した会社」だけを数え、「7/10」は確認済みと要確認を合わせていた。","要約を表の各行の札と同じ分け方で、行から数えて作る（確認済み・宛先は要確認・未確認〔URL なし・確かめられず〕）。","C と同じ状態で要約と表が一致。","fix"],
+["676","新規","低","荷主・バイヤー要約","No.622 と同じ。","No.622 と同じ。","No.622 と同じ。","fix"],
+["F のバイヤー","ペルソナ評価","","荷主・バイヤー","業種の合わない会社で件数を埋めていた（ブレーキ部品に百貨店・EC）。","AI への頼みに「その商品を扱う会社だけ」を足し、業種の合い方が読めない会社に「要確認」の札と10点の減点。件数が少ない・点が低いときは理由と次の一手を表示。","UAT と同じ4社で、合わない2社に札が付き、案内が出る。","fix"],
+["611","改善","","荷主・外国語資料","外した主張の一覧に「〜のみ」の限定の言い方の区分が無く、言い換えの見分けが英単語の重なりだけだった。","「のみ・だけ・only・僅/只使用・únicamente」の区分を足し、資料の全ページ・文面・言い換えに同じ一覧を当てる。前に作った文面も開くときに当て直す。","繁体中文「僅使用日本產原料…」はその句だけ外れる。「only 3 days」などは残る。","fix"],
+["632","未解消","","荷主・文面（繁体中文）","No.611 と同じ。","No.611 と同じ。","No.611 と同じ。","fix"],
+["652","未解消","","荷主・文面（繁体中文）","No.611 と同じ。","No.611 と同じ。","No.611 と同じ。","fix"],
+["656","改善","","荷主・英語資料","保存した資料の一覧の読み込みに時間の上限が無く、「読み込み中…」のまま止まっていた。","40秒で区切り、前に読めた一覧と理由・「読み直す」を出す。読み込み中は経過秒、資料づくりの間は今の段と経過を表示。","返ってこない状態を作って、止まらずに案内が出ることを確認。","fix"],
+["621","改善","","荷主・出どころ","CPSO の行の URL がベトナムの頁1つだけで、国を絞ると外れていた。","名前だけの出どころに「名前で検索」と「リンク未登録・要確認」。CPSO は公式サイトのトップへのリンク。","規制の画面と書類の画面で表示を確認。公式サイトはこの環境から開けず未確認。","lim"],
+["610・634","解消","","荷主","—","変更なし。","第17回で解消を確認済み。","keep"],
+["651","改善","","荷主・保存の知らせ","第17回で H は正しく表示。","変更なし。","第17回の実測どおり。","keep"],
+["616・623・637・638・640・641・654","確認できず","","荷主","今回の UAT で事象なし。","変更なし（637 は No.614 の材質表の整えで「不明」の行も入れない）。","次回 UAT で再確認。","keep"],
+["677","新規","高","物流会社・レート","中央値の点検は札を付けるだけで、見積・最安・推奨・参考見積には突出レートがそのまま使われていた。","突出レートは見積・最安・推奨・比較から外す（データは書き換えない）。受信箱・明細・レート管理に「要確認：突出」と「この行を直す」。","¥620,000 の見積は順位の外、推奨は別社へ。直して追加すると突出 0本。","fix"],
+["665","未解消","","物流会社・期限切れ","期限切れを順位の外にする処理が、「最安」の札と推奨理由の比較を直していなかった。","期限切れと突出は順位の外。札と推奨理由は有効な見積だけで付け直す。","期限切れの ¥37,600 から「最安」が外れる。","fix"],
+["626","未解消","","物流会社・容積","B/L の容積で計算し直す操作があっても、見積は自動で変わらず、一覧に差が見えなかった。","一覧の貨物の列に「見積 2 m³」と「B/L 1.11 m³」を並べ、見積合計に B/L で計算した額と差額、確かめてから押す「B/L の容積で反映する」。B/L を入れたときは自動で反映。","差額と反映ボタンが一覧に出る。B/L を入れると区間の金額が変わる。前から入っている B/L は自動では書き換えない（判断事項）。","fix"],
+["660","未解消","","物流会社・一覧の容積","No.626 と同じ。","No.626 と同じ。","No.626 と同じ。","fix"],
+["663","改善","","物流会社・対象区間","No.626 と同じ。","B/L の出荷の区間だけを B/L で計算（対象外の区間は見積の容積のまま、と明記）。","No.626 と同じ。","fix"],
+["628","未解消","","物流会社・スポット見積","スポット見積の入力欄が無かった。","回答の窓の国ごとに入力欄（合計・日数・有効期限・メモ）。レートで計算した額が最初から入る。確かめて出すと相見積に入り、取り下げもできる。","¥33,000 で出すと推奨になり、荷主が組み直しても残る。","fix"],
+["658","未解消","","物流会社・見本の依頼","行の中の小さい注記だけだった。","依頼No の横に「見本」の札、一覧の上に「すべて／見本を除く／見本だけ」。","絞り込みと札を確認。","fix"],
+["662","未解消","","物流会社・日数","組んだ日の情勢見込み（台風の +1日 など）が古い写しにそのまま残っていた。","一覧・明細・推奨とも、いまの情勢見込みで数える。","台湾の行がすべて同じ日数に。","fix"],
+["664","未解消","","物流会社・見積なし","レートがあっても、まだ回答していなければ「貴社の見積なし」だった。","「貴社の見積案 3/3か国 ¥60,000」と「レートで出せる（未回答）」に分け、「この見積案で回答」から答えられる。","表示とボタンを確認。","fix"],
+["625","改善","","物流会社・理由の説明","理由の全文を一覧に出していた。","状況の列は1行の要点、全文は「理由」で開く。","表示を確認。","fix"],
+["639","改善","","物流会社・AI 回答の数","内訳に、他社だけが答えた依頼まで数えていた（30件）。","貴社のレートで答えた依頼だけで数える。","内訳と件数が一致。","fix"],
+["659","改善","","物流会社・要確認の理由","タスク・ホーム・ベルで言い方が違った。","「どの会社のレートも無い区間（の依頼）」にそろえる。","3か所で同じ言い方。","fix"],
+["627・661","確認できず","","物流会社","—","「古い見直し」の文が出ないこと、同じ国・同じ港のレーンが1行にまとまることを確認。","変更なし。","keep"],
+["682","新規","中","管理者・人数","見出しは共有の体験用コードを2つとも除き、開閉側はサーバーの印のあるコードだけ除いていた。","人数の数え方と除く決まり・注記を1つにし、見出し・開閉・メンバー管理・表・お知らせで共有。同じ人の重複行はまとめる。","見出し 6＝開閉 6、メンバーの表は3名。","fix"],
+["646","未解消","","管理者・人数","No.682 と同じ。メンバーの表は台帳の行ごとに1行で、大森が重なりの数だけ並んでいた。","No.682 と同じ。","No.682 と同じ。","fix"],
+["683","新規","低","管理者・役割","2つの表が役割を別々の所から読んでいた。","同じ所から読み、代表（メンバー管理には未登録）／管理者／メンバーで表示。","2つの表で同じ役割。","fix"],
+["643","改善","","管理者・重なりの数","22.03 の層より先に描いた見出しを、誰も書き直していなかった。","見出しはいつも「台帳の行 N件＝アカウント M件＋重なり K行」に書き直す。","古い文を入れても1秒以内に書き直る。","fix"],
+["669","改善","","管理者・重なりの数","No.643 と同じ。","No.643 と同じ。","No.643 と同じ。","fix"],
+["645","未解消","","管理者・コスト","端末の名前（kb…/k…）とコードの結び付きがサーバーの台帳を読んでから分かり、表はその前に描かれていた。","管理コンソールの開始時に全アカウントの端末の名前を自分で計算し、残った k… の行をアカウントにまとめる。","TRIAL-2026 の1行に。30日の合計は変わらない。","fix"],
+["647","改善","","管理者・取得中の秒数","ボタンはサーバーの答えで止まり、説明文は数え続けていた。","ボタン・説明・完了の知らせを1つの数で。","0.1秒ごとの見比べで食い違い 0。","fix"],
+["667","改善","","管理者・初回利用","22.03 の時系列の直しが、画面の違う場所を見ていた。","時系列は「アカウントを発行（初回利用はこの日時）」「発行より前の利用の記録」。注記は事実（コードの鍵ごとの記録・発行と削除の日）で説明。","表示を確認。","fix"],
+["668","未解消","","管理者・推移のグラフ","端末は新しい80件だけを残すため 11/22 の記録が無く、サーバーの棒はグラフを描いた後に届いていた。","1日に2本（端末の記録・サーバー経由の AI）。端末の記録が無い日は点線の枠と理由。","11/22 に ☁1,388 が両方のグラフで出る。","fix"],
+["598","確認できず","","管理者・上限接近","上限に近づいたときの管理者向けの表示が無かった。","AI タブの各アカウントに 80%🟡・95%🟠・100%🔴、まとめの箱と「見本で見え方を確かめる」（データは変えない）。ダッシュボードにも1行。","3段の見え方を見本で確認。","fix"],
+["CSV の空欄","第17回 7章","","管理者・利用状況 CSV","端末の名前の行に端末が入らず、記録の無い欄は空のままだった。","k… の行にアカウントの端末を入れ、無い値は「—（まだ使っていません）」などで書く。変更履歴の画面と CSV の行数の違いを1行で説明。","空欄 0。列（13）・BOM・文字コードは変わらない。","fix"],
+["524・528・644・648・670・671","解消","","管理者","—","変更なし（壊していないことを確認）。","表示が残ることを確認。","keep"],
+["666","改善","","管理者・版の表示","ログインの後の版の表示に、新しい版や版の移り変わりが無かった。","左下の版の表示に「新しい版 22.xx・再読み込み」と、このタブでの版の移り変わり（例：22.03.2 → 22.03.3）を表示。","表示を確認。","fix"],
+["673","新規","中","全体・版","帯は「新しい版を公開しました」だけで、版の番号・急ぎかどうかが無かった。ログイン前の画面は黙って読み込み直していた。","帯に「いま表示中 → 新しい版」と build・急ぎかどうか・主な変更。ログイン前に自動で読み込み直したときは、ログイン画面に「版を A から B に更新しました」を1回。","新しい版を見せかけて、帯・ログイン画面の表示を確認。","fix"],
+["680","新規","低","全体・版の知らせ","「あとで」は帯を消すだけで、10分ごとの確かめで同じ版の帯を作り直していた。","「あとで」にした版はこのタブで覚え、もう出さない（さらに新しい版のときだけ出す）。文字を打っている間は出さない。","「あとで」の後に確かめ直しても出ない。もっと新しい版では出る。","fix"],
+["猫用の商品","統合の確かめ","","荷主・規制","品名に「猫用」があるだけでペットフードの印が付き、爪とぎ・ベッドにも米国 USDA の行が出ていた。","「犬用・猫用」だけが理由のときは、品名に食べ物の言葉（フード・おやつ・ジャーキー 等）が無ければ印を付けない。","猫用爪とぎベッドは印なし、犬用おやつは今まで通り。","fix"],
+];
+const AREA = (s) => /^物流会社/.test(s) ? "物流会社" : /^管理者/.test(s) ? "管理者" : /^全体/.test(s) ? "全体" : "荷主";
+const UATC = { "新規": "t-new", "未解消": "t-open", "改善": "t-part", "確認できず": "t-unk", "解消": "t-done" };
+const RES = { fix: ["直した", "r-fix"], keep: ["変更なし", "r-keep"], lim: ["直した（限りあり）", "r-lim"] };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const st = { area: "", uat: "", q: "" };
+try { const s = JSON.parse(localStorage.getItem("uat17f") || "null"); if (s) Object.assign(st, s); } catch (e) {}
+function uatKey(u) { return UATC[u] ? u : "その他"; }
+function draw() {
+  const q = st.q.trim().toLowerCase();
+  const rows = R.filter((r) => (!st.area || AREA(r[3]) === st.area) && (!st.uat || uatKey(r[1]) === st.uat) && (!q || r.join(" ").toLowerCase().includes(q)));
+  document.getElementById("rows").innerHTML = rows.map((r) => `<tr>
+    <td class="no"><span class="cell-k">No.</span>${esc(r[0])}</td>
+    <td class="st"><span class="cell-k">UAT の判定</span><span class="tag ${UATC[r[1]] || "t-unk"}">${esc(r[1])}</span>${r[2] ? `<span class="pri">${esc(r[2])}</span>` : ""}</td>
+    <td class="area"><span class="cell-k">対象</span>${esc(r[3])}</td>
+    <td><span class="cell-k">原因</span>${esc(r[4])}</td>
+    <td><span class="cell-k">22.04 の直し</span>${esc(r[5])}</td>
+    <td><span class="cell-k">確かめた結果</span>${esc(r[6])}</td>
+    <td><span class="cell-k">対応</span><span class="res ${RES[r[7]][1]}">${RES[r[7]][0]}</span></td></tr>`).join("");
+  document.getElementById("count").textContent = rows.length + " / " + R.length + " 行";
+  document.querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", String(st[b.dataset.f] === b.dataset.v)));
+  try { localStorage.setItem("uat17f", JSON.stringify(st)); } catch (e) {}
+}
+function stats() {
+  const fix = R.filter((r) => r[7] !== "keep").length;
+  const cnt = (u) => R.filter((r) => r[1] === u && r[7] !== "keep").length;
+  const T = [[fix, "直した行（指摘のまとまり）"], [cnt("新規"), "新規の指摘（No.673〜683）"], [cnt("未解消"), "未解消だった指摘"], [cnt("改善"), "改善（残りあり）だった指摘"], ["16/16", "PI の正解値との一致"], ["0", "回帰でのページのエラー"]];
+  document.getElementById("stats").innerHTML = T.map((t) => `<div class="stat"><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div>`).join("");
+}
+document.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => { st[b.dataset.f] = b.dataset.v; draw(); }));
+const qi = document.getElementById("q"); qi.value = st.q; qi.addEventListener("input", () => { st.q = qi.value; draw(); });
+document.getElementById("build").textContent = BUILD;
+stats(); draw();
+</script>

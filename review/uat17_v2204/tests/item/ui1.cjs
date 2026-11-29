@@ -1,0 +1,34 @@
+const L = require('../../tools/lib.cjs');
+(async () => {
+  const { browser, page, log } = await L.open({ acct: { code: 'BC-ITEM-UI1', co: 'テスト商事株式会社', who: '大森' } });
+  const csp = []; page.on('console', (m) => { if (/Content Security Policy|Refused to/.test(m.text())) csp.push(m.text().slice(0, 160)); });
+  await L.enter(page);
+  await L.registerByUpload(page, '商品情報_UAT_G_puzzle.xlsx', 6000);
+  await page.evaluate(() => {
+    TEN.compRows = [['', '対象年齢3歳以上。24ピース。', '']]; TEN.compCols = ['項目', '内容', '備考'];
+    TEN.v104compRaw = { v: '本体はブナ材、塗装は水性塗料です。対象年齢3歳以上。24ピース。' };
+    TEN.strengths = [['ブナ材を使用', ''], ['水性塗料で安全', ''], ['ブナ材使用', ''], ['角を丸く仕上げ', ''], ['水性塗料で安全です', '']];
+    const c = document.createElement('canvas'); c.width = 800; c.height = 600; const x = c.getContext('2d'); x.fillStyle = '#e07a5f'; x.fillRect(0, 0, 800, 600); x.fillStyle = '#fff'; x.font = 'bold 60px sans-serif'; x.fillText('G パズル 商品写真', 120, 320);
+    TEN.assets = TEN.assets || {}; TEN.assets.ph = [{ b64: c.toDataURL('image/png').split(',')[1], w: 800, h: 600, name: 'G_photo1.png', mime: 'image/png', _dq: { ok: true } }];
+    if (typeof saveTen === 'function') saveTen();
+    render();
+  });
+  await page.waitForTimeout(1500);
+  await L.go(page, 'item', 3000);
+  const tx = await L.text(page, '.stage');
+  const i3 = tx.indexOf('③'), i4 = tx.lastIndexOf('④ 業種ごとの項目');
+  console.log('STR', JSON.stringify(await page.evaluate(() => TEN.strengths.map((x) => x[0]))));
+  console.log('COMP', JSON.stringify(await page.evaluate(() => [TEN.compTitle, TEN.compRows, TEN.v68attrs])));
+  const k = tx.indexOf('文化・教育用品の項目');
+  console.log('ITEM④', k >= 0 ? tx.slice(k, k + 400).replace(/\n+/g, ' | ') : 'NOT FOUND');
+  const m = tx.search(/材質・対象年齢|材質・素材表/);
+  console.log('ITEM③', tx.slice(m, m + 300).replace(/\n+/g, ' | '));
+  await L.go(page, 'deck', 3500);
+  const dt = await L.text(page, '.stage');
+  const j = dt.search(/使える写真|写真・ロゴの使い方|仮の画像/);
+  console.log('DECK', j >= 0 ? dt.slice(Math.max(0, j - 100), j + 500).replace(/\n+/g, ' | ') : 'NO PHOTO TEXT');
+  console.log('PHST', JSON.stringify(await page.evaluate(() => { const o = TEN.assets.ph[0]; return { keys: v97dkWhyKeys(o), st: v96dkPhSt(o), good: dkPhGood(o), cnt: V104ITEM.n }; })));
+  await L.shot(page, __dirname + '/ui1_deck.png');
+  console.log('csp', csp.length, 'errors', JSON.stringify(log.errors).slice(0, 600));
+  await browser.close();
+})().catch((e) => { console.error(String((e && e.stack) || e).slice(0, 900)); process.exit(1); });
