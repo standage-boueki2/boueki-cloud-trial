@@ -1,0 +1,14 @@
+/* 22.25 ui1（トライアル版だけ）：2つのレポートの C43。切り替えは <html> の v125t1-bar（V125TUI1.sw = false・opt.bar = false で 22.24 と同じ）。
+   C43 ① の上のバー（何でも検索・言葉・Aa・お知らせ・会社）が、下へ動かすと画面の外へ消えていた（② は上に止めている＝いつも見える）。
+   → ① も、PC の形（.app の左の列＋本文）の時は、上のバーを画面の上に止める（中の部品・並び・大きさは今までどおり）。
+     止めた時に下の本文が透けないよう、ページの地の色を敷く。見出しへ飛んだ時にバーの下に隠れないよう scroll-padding-top を足す。
+   ② （html.dz）は dz の固定のバーのまま（この層は何もしない）。スマホの形（#v110mob）は上の見出しが元から止まっている。 */
+@media (min-width: 700px) {
+  html.rd.v125t1-bar:not(.dz) body:not(.locked) .app > .main > .bar {
+    position: sticky !important; top: 0 !important; z-index: 45 !important;
+    background: linear-gradient(180deg, #F2F7FD 0%, #F3F7FC 100%);
+    box-shadow: 0 1px 0 rgba(16, 24, 40, .06), 0 6px 14px -10px rgba(16, 24, 40, .25);
+    border-radius: 0 0 14px 14px;
+  }
+  html.rd.v125t1-bar:not(.dz) { scroll-padding-top: 88px; }
+}
