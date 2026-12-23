@@ -1,0 +1,94 @@
+/* 22.26 ui2（トライアル版①だけ）：F53 の続き。相談の画面（key ai・PC）で入力欄を1画面目に。印 html.v126tu2-iq（JS は rd_v126ui2.js〔v126t〕・html.dz の時は付かない）。
+   相談の札（JS の印 data-v126tu2-cv）の中だけを並べ替え：相談の切り替え → 入力欄（と aiq の「商品名：要点」の1行）→ 新しい会話・履歴 → やりとり → 質問の例 → 記憶（今の順）。
+   入力欄の中：B・I・箇条書きの行を、添付・質問するの行と同じ1行に（入力欄の下に左右）。札の上の余白を少し詰める。上の帯・見出し・提案の箱の形は 22.25 のまま。 */
+@media (min-width:960px){
+  /* 見出し「AI商社マンに相談」の行：上下の余白と絵を少し小さく（文字の大きさ・？はそのまま） */
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well > .rd-hero { padding-top: 2px !important; padding-bottom: 2px !important; margin-top: 4px !important; margin-bottom: 2px !important; min-height: 0 !important; }
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well > .rd-hero .rd-bot { width: 44px !important; height: 44px !important; }
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well > [data-v126tu2-cg] { row-gap: 2px !important; }
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well > [data-v126tu2-cg] > .k-qline { margin: 0 !important; }
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well [data-v126tu2-cv] { display: flex !important; flex-direction: column !important; padding-top: 8px !important; }
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well [data-v126tu2-cv] > * { order: 4; }
+  /* ① は上の帯が高い（1024 幅で 432px）ので、入力欄を札のいちばん上に（相談の切り替えは入力欄のすぐ下＝質問を送る時の設定として並ぶ） */
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well [data-v126tu2-cv] > .rw:first-child { order: 3; margin-bottom: 8px !important; }
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well [data-v126tu2-cv] > .composer { order: 1; }
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well [data-v126tu2-cv] > .uxgrip { order: 1; } /* 入力欄の高さのつまみが入力欄の箱の外に入った時も入力欄のすぐ下 */
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well [data-v126tu2-cv] > .v126aiq-kl { order: 2; } /* aiq の「商品名：要点」（再訪）は入力欄のすぐ下（入力欄の位置が文の長さで動かない） */
+  /* 上の帯の外の余白・今日の1手の上の余白を少し詰める（帯の中の並び・文字・丸はそのまま） */
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #rdjny { margin-top: 4px !important; padding-top: 6px !important; padding-bottom: 4px !important; }
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #rdjny .v118jb { margin-top: 4px !important; padding-top: 4px !important; }
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well [data-v126tu2-cv] > .composer {
+    margin: 0 0 8px !important; display: grid !important; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 0; align-items: center;
+  }
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well [data-v126tu2-cv] > .composer > * { grid-column: 1 / -1; }
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well [data-v126tu2-cv] > .composer > .rw:first-child { grid-row: 20; grid-column: 1; margin: 4px 0 2px !important; }
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well [data-v126tu2-cv] > .composer > .rw:has(> #aisend) { grid-row: 20; grid-column: 2; justify-content: flex-end; margin: 4px 0 2px !important; }
+}
+/* 相談の画面で、会社・商品の段の「？」だけが1行になった時（JS が測って html.v126tu2-qr）、その「？」を段の右上の空いた所へ。重なる時は JS が付けない */
+@media (min-width:960px){
+  html.v126tu2-qr:not(.dz) #rdjny .k-jny-hd { position: relative !important; }
+  html.v126tu2-qr:not(.dz) #rdjny .k-jny-hd > .k-jny-tools { position: absolute !important; top: 7px !important; right: 4px !important; margin: 0 !important; z-index: 1; }
+}
+/* 幅 960px 未満の PC の表示（タブレットの縦・横向きのスマホ・390 の「パソコンの画面で見る」）の相談の画面（JS が html.v126tu2-iqn）。
+   相談の欄は見出しのすぐ下（JS）・札の中は入力欄がいちばん上（CSS の order だけ）。幅 820px 以下は土台の .aistick（入力欄と質問の例の箱）を札のいちばん上へ・箱の中は入力欄→質問の例。
+   上の帯・見出しは 22.25 のまま。部品・文字・ボタンは減らさない・畳まない。 */
+@media (max-width:959.98px){
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] { display: flex !important; flex-direction: column !important; }
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > * { order: 5; }
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .rw:first-child { order: 4; margin-bottom: 8px; }
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .composer { order: 1; margin: 0 0 8px; }
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .v126aiq-kl { order: 2; } /* aiq の「商品名：要点」（再訪）は入力欄のすぐ下（入力欄の位置が文の長さで動かない） */
+  /* 幅 820px 以下で土台が入力欄と質問の例を入れる箱（.aistick・下に貼り付く）は、札のいちばん上では貼り付きが効かないので箱を解き（display: contents）、
+     中の入力欄・質問の例を札の並びに入れる。入力欄に入った時に土台がその箱の下の端を画面の下へ送り、高さの低い画面（横向きのスマホのキーボード）で
+     入力欄が画面の上へ出ていた（12/21 23時の試験）のも、これで起きない（箱が無いので送らず、ブラウザが入力欄を見える所に出す）。 */
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .aistick { display: contents !important; }
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .aistick > * { order: 5; }
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .aistick > .composer { order: 1; margin: 0 0 8px; }
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .aistick > .v126aiq-kl { order: 2; }
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .aistick > .qb { order: 3; margin: 0 0 8px; }
+  /* 入力欄の高さを変えるつまみ（土台の .uxgrip「• • •」・入力欄の箱の後ろに入る）は入力欄のすぐ下のまま */
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .uxgrip, html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .aistick > .uxgrip { order: 1; margin: -6px 0 6px; }
+}
+/* 相談の画面の入力欄の「添付」「質問する」：押せる高さ 44px（① は 38〜43px だった・文字と押した先は同じ） */
+@media (min-width:960px){
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well [data-v126tu2-cv] > .composer :is(#aisend, label.btn) { min-height: 44px !important; }
+}
+@media (max-width:959.98px){
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] .composer :is(#aisend, label.btn) { min-height: 44px !important; }
+}
+/* F53 の続き（12/21 23:3x）：① の相談の画面（PC）で、入力欄を 1024×768 でも1画面目に（他の担当の文字の大きさ・見本の段の変化で 21〜31px 足りなくなった分）。
+   ① 「? 説明」の行（相談の欄の説明の ?）を見出し「AI商社マンに相談」の行の右の端へ（JS が測って印 html.v126tu2-qlh・重なる時は付けない）。
+   ② 入力欄の下の行（B・I・箇条書き／添付・質問する）の上下の内側の余白を詰める（ボタンは 44px のまま）。 */
+@media (min-width:960px){
+  html.v126tu2-qlh.v126tu2-iq:not(.dz):not(.v126u2-low) #well > [data-v126tu2-cg] { position: relative !important; }
+  html.v126tu2-qlh.v126tu2-iq:not(.dz):not(.v126u2-low) #well > [data-v126tu2-cg] > .k-qline:first-child { position: absolute !important; right: 0; top: var(--v126tu2-qlt, 0px); margin: 0 !important; z-index: 1; }
+  html.v126tu2-iq.v126tu2-iq:not(.dz) #well [data-v126tu2-cv] > .composer > :is(.rw:first-child, .rw:has(> #aisend)) { padding-top: 0 !important; padding-bottom: 0 !important; }
+}
+/* F53 の続き 3（12/22）：幅 960px 未満の PC の表示（タブレットの縦など）でも、「? 説明」の行を見出しの行の右の端へ（960 以上と同じ・JS が測って印）。
+   低い画面で見出しと入力欄を上へ置いた時（html.v126u2-low）は動かさない（札のすぐ上のまま）。 */
+@media (max-width:959.98px){
+  html.v126tu2-qlh.v126tu2-iqn:not(.dz):not(.v126u2-low) #well > [data-v126tu2-cg] { position: relative !important; }
+  html.v126tu2-qlh.v126tu2-iqn:not(.dz):not(.v126u2-low) #well > [data-v126tu2-cg] > .k-qline:first-child { position: absolute !important; right: 0; top: var(--v126tu2-qlt, 0px); margin: 0 !important; z-index: 1; }
+}
+/* 「添付」（label.btn）を 44px にした時、字が上に寄らないように真ん中へ（① の相談の画面だけ） */
+html.v126tu2-iq:not(.dz) #well [data-v126tu2-cv] .composer label.btn, html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] .composer label.btn { display: inline-flex !important; align-items: center !important; justify-content: center; }
+/* 横向きのスマホ（幅 820〜960px・高さ 500px 以下＝PC の表示）の相談の画面だけ：キーボードで高さが 170〜190px になっても
+   入力欄と送るボタンが一緒に見えるよう、「添付・質問する」の箱を入力欄の右に（12/22 から横に並べる＝2つとも入力欄の上の端と同じ高さ・キーボード中に「添付」の下が切れていた〔5〜11px〕のを直す。入力欄の下の行は B・I・箇条書きだけ）。ボタン・文字は同じ。 */
+@media (min-width:820.02px) and (max-width:959.98px) and (max-height:500px){
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .composer { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 0; align-items: start; }
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .composer > * { grid-column: 1 / -1; }
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .composer > #aiq { grid-column: 1; grid-row: 1; scroll-margin-bottom: 6px; scroll-margin-top: -12px; }
+  /* ↑ ① は上のバー（22.25 ui1 C43・高さ 70px）の分 scroll-padding-top が 88px。高さ 170px で入力欄（84px）がバーの 18px 下に付き、下の 2px が画面の外に出ていた → 入力欄の時だけ 12px 浅く（バーの 6px 下）。 */
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .composer > .rw:has(> #aisend) { grid-column: 2; grid-row: 1; align-self: start; display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: flex-start !important; gap: 6px; margin: 0 !important; padding: 0 !important; }
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .composer > .uxgrip { grid-column: 1; grid-row: 2; }
+  html.v126tu2-iqn:not(.dz) #well [data-v126tu2-cv] > .composer > .rw:first-child { grid-row: 3; }
+}
+
+/* ───── F53 の続き 3（12/22 昼・150%）：① の上の帯の会社のボタン（幅 901px 以上・opt.bar・印 html.v126tu2-bar） ─────
+   左のメニューがある幅で、字の出ていない検索の欄が 22.25 の最小 220px のまま残り、会社名が「みどり製／茶」と2行に折れていた（911×512＝1366×768 の 150%）。
+   → 検索の欄の最小を 44px に（ui1 の 821〜900px と同じ値。検索の欄は「残った幅を使う」形〔22.25 の flex:1〕なので、幅が足りる時は今までどおり広く、
+     狭い時だけ会社名より先に検索の欄が狭くなる＝会社名を1行に）。12/22 夕：120px では 911×512 で 3px 足りず、まだ2行だった。字の大きさ・省略なし・押せる大きさ（44px）は同じ。
+     900px 以下は ui1 の決まり（v126u1-orphan）のまま。 */
+@media (min-width: 901px) {
+  html.v126tu2-bar:not(.dz) body .bar.k-bar2 #uxsearch { min-width: 44px !important; }
+}

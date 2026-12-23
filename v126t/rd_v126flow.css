@@ -1,0 +1,3 @@
+/* 22.26 flow（トライアル版だけ）：F23 ログインの欄の上の見出し。刷新版（html.dz）には当たらない */
+html.v126tf-on:not(.dz) #lgv .v126tf-lbl { display: block; margin: 12px 0 4px; font-size: 16px; font-weight: 700; line-height: 1.4; color: var(--rd-ink, #1f2937); text-align: left; }
+html.v126tf-on:not(.dz) #lgv .v126tf-lbl + input.lgin { margin-top: 0; }
