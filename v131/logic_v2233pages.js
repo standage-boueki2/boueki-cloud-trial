@@ -9,7 +9,7 @@
   const W = window, V = W.V131, F = W.V129FLOW, N = W.V129ENG;
   if (!V || !V.page || !F || !N) return;
   const { S, M, fn, uniq } = F, str = (x) => String(x == null ? "" : x).trim();
-  V.opt = Object.assign({ pages: true, ask: true, deck: true, view: true, pdf: true }, V.opt || {});
+  V.opt = Object.assign({ pages: true, ask: true, deck: true, view: true, pdf: true }, W.V131OPT || {}, V.opt || {}); /* 読み込む前に window.V131OPT を置けば、1つずつ前の形に戻せる */
   V.inLang = (l, fn) => { const l0 = F.lang; F.lang = () => l; try { return fn(); } finally { F.lang = l0; } };
   const len = (t) => Array.from(str(t)).reduce((a, c) => a + (/[ -~｡-ﾟ]/.test(c) ? 0.5 : 1), 0); // 全角で数えた長さ
   V.len = len;
