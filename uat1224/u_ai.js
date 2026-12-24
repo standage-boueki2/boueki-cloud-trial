@@ -82,7 +82,7 @@
 
   /* ════════════ send：利用者の質問ごとに、AI への頼みを送り終わったかを控える ════════════ */
   const ASK = (V.asks = []); // { q0, at, llm（組み立て中・返事待ちの頼みの数）, sent, over, w（待っている人） }
-  const askNew = (q0) => { const S = { q0, at: Date.now(), llm: 0, sent: 0, over: 0, w: [] }; ASK.push(S); if (ASK.length > 12) ASK.shift(); return S; };
+  const askNew = (q0) => { const S = { q0, at: Date.now(), llm: 0, sent: 0, over: 0, ok: 0, ng: 0, w: [] }; ASK.push(S); if (ASK.length > 12) ASK.shift(); return S; };
   const splitOf = (q) => { try { const f = G("v70mktSplit"), P = f ? f(q) : null; return Array.isArray(P) && P.length >= 2 ? P.map((x) => String(x).trim()) : null; } catch (e) { return null; } }; // 2つ以上聞く質問の分け方（21.70・22.26）
   const wake = (S) => { const L = S.w; S.w = []; L.forEach((f) => { try { f(); } catch (e) { err("wake", e); } }); };
   const askOf = (q) => { const k = norm(q); for (let i = ASK.length - 1; i >= 0; i--) if (norm(ASK[i].q0) === k) return ASK[i]; return null; };
@@ -95,17 +95,20 @@
   }
   // 2つ以上聞く質問は、問いごとに AI に頼む（頼みの文に質問の全部が入らない）ので、会話の控え（22.19 aiw）に「頼んだ」の印が付かないことがある
   // → 印が無いと、登録データの答えを先に出した後に届いた AI の答えが捨てられる。問いの1つに AI が答えた時に、印を付ける
-  const partOf = (q) => { const p = q.split("\n")[0].trim(); for (let i = ASK.length - 1; p && i >= 0; i--) if (ASK[i].parts && ASK[i].parts.indexOf(p) >= 0) return ASK[i]; return null; };
-  function partAsked(S) {
-    try { const a = AW(), k = norm(S.q0); if (a && Array.isArray(a.L)) a.L.forEach((e) => { if (e.k === k && !e.asked && !e.aiEnd && (e.st === "wait" || e.st === "altwait")) { e.asked = Date.now(); cnt("partAsked"); } }); } catch (e) { err("partAsked", e); }
+  // S.ok・S.ng＝その質問のために AI が答えた数・断った数（登録データで答える間の「頼まない」は数えない）
+  const partOf = (q) => { const p = q.split("\n")[0].trim(); for (let i = ASK.length - 1; p && i >= 0; i--) { const x = ASK[i]; if (x.parts && (x.parts.indexOf(p) >= 0 || q.indexOf(x.q0) >= 0)) return x; } return null; };
+  function partOk(S) {
+    S.ok++;
+    try { const a = AW(), k = norm(S.q0); if (a && Array.isArray(a.L)) a.L.forEach((e) => { if (e.k === k && !e.asked && !e.aiEnd && (e.st === "wait" || e.st === "altwait")) { e.asked = Date.now(); cnt("partAsked"); } }); } catch (e) { err("partOk", e); }
   }
+  const partNg = (S, e) => { if (!(e && e.v92off) && !/V92AI_OFF/.test(String((e && e.message) || e))) S.ng++; };
   if (typeof W.llmAsk === "function" && !W.llmAsk.__u24ai) {
     const la0 = W.llmAsk;
     const g = function (q, maxTok, opts) {
       let S = null;
       try { const o = opts || {}; if (on("send") && ASK.length && typeof q === "string" && !o.bg) for (let i = ASK.length - 1; i >= 0 && !S; i--) { const x = ASK[i]; if (!x.sent && !x.over && (q.indexOf(x.q0) >= 0 || (x.parts && x.parts.indexOf(q.split("\n")[0].trim()) >= 0)) && !(A92() && A92().offQ && A92().offQ.has(x.q0))) S = x; } } catch (e) { err("llm", e); }
       const r = la0.apply(this, arguments);
-      try { const P = on() && typeof q === "string" ? partOf(q) : null; if (P && r && typeof r.then === "function") r.then(() => partAsked(P), () => {}); } catch (e) { err("part", e); }
+      try { const P = on() && typeof q === "string" ? partOf(q) : null; if (P && r && typeof r.then === "function") r.then(() => partOk(P), (e) => partNg(P, e)); } catch (e) { err("part", e); }
       if (S && r && typeof r.then === "function") { S.llm++; const end = () => { if (S.llm <= 0 && !S.over) { S.over = Date.now(); wake(S); } }; r.then(() => { S.llm--; setTimeout(end, 400); }, () => { S.llm--; if (!S.parts) end(); else setTimeout(end, 400); }); } // 送らずに断られた時（上限など）は、すぐ終わりにする
       return r;
     };
@@ -475,6 +478,23 @@
     } catch (e) { err("wrapPart", e); }
   }
   wrapPart();
+  // 問いごとの頼みを AI が全部断った時の答えは、登録データの答えだけでできている → ふつうの質問と同じ印（⚠ 登録データで回答）を付け、
+  // 「登録データから（理由）」と出す（印が無く、AI の答えとして出ていた。21.70 v70mktCompound のいちばん外）
+  function wrapCompound() {
+    try {
+      const f0 = W.v70mktCompound;
+      if (typeof f0 !== "function" || f0.__u24ai) return;
+      const g = async function (P, q0) {
+        const S = on() ? askOf(String(q0 || "")) : null, x = await f0.apply(this, arguments);
+        if (S && S.ng > 0 && !S.ok && x && typeof x === "object" && !x.v92off) { cnt("partAllNg"); return Object.assign({}, x, { c: String(x.c || "") + "／⚠ 登録データで回答" }); }
+        return x;
+      };
+      copyMarks(f0, g); g.__u24ai = 1;
+      try { v70mktCompound = g; } catch (e) { /* 下で入れる */ } // eslint-disable-line no-global-assign, no-undef
+      if (W.v70mktCompound !== g) W.v70mktCompound = g;
+    } catch (e) { err("wrapCompound", e); }
+  }
+  wrapCompound();
 
   /* ════════════ wait：入れ替え待ちの1行（文と経過）。待っている質問がある間だけ1秒ごと ════════════ */
   function wrapSoon() {
