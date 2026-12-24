@@ -83,3 +83,7 @@ html.rd:not(.dz).v127tu-top.v127tu-top.v127tu-top.v127tu-top #rdjny .k-jny-st .v
   html.rd:not(.dz).v127tu-top.v127tu-top.v127tu-top.v127tu-top #rdjny > .k-jny-hd { column-gap: 6px !important; }
   html.rd:not(.dz).v127tu-top.v127tu-top.v127tu-top.v127tu-top #rdjny .v119j-pr { padding-left: 10px !important; padding-right: 10px !important; }
 }
+/* 22.28.2：スマホ幅の「いまここ」を縦に折らない（段の幅までは1行） */
+@media (max-width: 760px) {
+  html.rd:not(.dz).v120j-fit.v120j-L4 #rdjny .k-jny-st .k-jny-here { width: max-content !important; }
+}
