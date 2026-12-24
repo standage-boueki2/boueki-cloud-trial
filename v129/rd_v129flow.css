@@ -24,8 +24,8 @@ html.rd .v129 .v129-body{display:flex;flex-direction:column;gap:16px;min-width:0
 html.rd .v129 #v129run:empty{display:none}
 /* ボタン */
 html.rd .v129 .rd-btn{min-height:46px;font-size:16px;padding:10px 20px;grid-column:auto;white-space:normal;text-align:center}
-html.rd .v129 .rd-btn:not(.ghost){background:#C2560A;border-color:#C2560A;color:#fff}
-html.rd .v129 .rd-btn:not(.ghost):hover{background:#A84805}
+html.rd .v129 .rd-btn:not(.ghost){background:var(--v127-cta1,#FD9400);border-color:var(--v127-cta1,#FD9400);color:#fff}
+html.rd .v129 .rd-btn:not(.ghost):hover{background:var(--v127-cta2,#FD9400)}
 html.rd .v129 .rd-btn.ghost{color:var(--rd-bl);border-color:var(--rd-bl)}
 html.rd .v129 .rd-btn[disabled]{background:#E9EDF2!important;border-color:#D5DCE4!important;color:#4A5663!important;box-shadow:none!important;opacity:1!important;cursor:not-allowed}
 html.rd .v129 .v129-bs{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 6px}
