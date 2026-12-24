@@ -87,3 +87,15 @@ html.rd:not(.dz).v127tu-top.v127tu-top.v127tu-top.v127tu-top #rdjny .k-jny-st .v
 @media (max-width: 760px) {
   html.rd:not(.dz).v120j-fit.v120j-L4 #rdjny .k-jny-st .k-jny-here { width: max-content !important; }
 }
+/* 22.29.1：規制調査の題の行を1行に収める（余白だけ・PC 幅 1280px から） */
+@media (min-width:1280px){
+  html.rd:not(.dz).v127tu-top.v127tu-top.v127g-scr.v127g-scr #well { column-gap: 6px !important; }
+  html.rd:not(.dz).v127tu-top.v127tu-top.v127g-scr.v127g-scr #well > .rd-hero { column-gap: 6px !important; }
+  html.rd:not(.dz).v127tu-top.v127tu-top.v127g-scr.v127g-scr #well > .rd-hero > .k-next.k-r5c-here { margin-left: -6px !important; }
+  html.rd:not(.dz).v127tu-top.v127tu-top.v127g-scr.v127g-scr #well > .v110m-bar { column-gap: 6px !important; padding-left: 8px !important; padding-right: 2px !important; }
+  html.rd:not(.dz).v127tu-top.v127tu-top.v127g-scr.v127g-scr #well > .v110m-bar > button { padding-left: 9px !important; padding-right: 9px !important; }
+  html.rd:not(.dz).v127tu-top.v127tu-top.v127g-scr.v127g-scr #well > .rd-p2 > .k-card { column-gap: 7px !important; padding-left: 8px !important; padding-right: 3px !important; }
+  html.rd:not(.dz).v127tu-top.v127tu-top.v127g-scr.v127g-scr #well > .rd-p2 > .k-card > .k-btn { padding-left: 9px !important; padding-right: 9px !important; column-gap: 5px !important; }
+  html.rd:not(.dz).v127tu-top.v127tu-top.v127g-scr.v127g-scr #well > .ph.v40ph { column-gap: 0 !important; }
+  html.rd:not(.dz).v127tu-top.v127tu-top.v127g-scr.v127g-scr #well > .ph.v40ph .v40gb { padding-right: 9px !important; }
+}

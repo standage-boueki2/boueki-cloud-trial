@@ -35,8 +35,8 @@
     const pc = b.querySelector(".k-jny-pc");
     if (!pc) return;
     const p = on("s2") ? s2pct() : null;
-    const want = p === 0 && /^\s*0\s*%/.test(pc.textContent || "") ;
     const was = pc.getAttribute("data-v126tprio") === "s2";
+    const want = p === 0 && (was || /^\s*0\s*%/.test(pc.textContent || ""));
     if (want) {
       const t = M("未確定", "Not set", "未确定", "Sin definir");
       if (pc.textContent !== t) { pc.textContent = t; cnt("s2"); }
