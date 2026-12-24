@@ -89,7 +89,7 @@
   // 送り終わる・終わる・長くて sendMs（質問から）まで待つ
   function sentOrOver(S) {
     const left = V.cfg.sendMs - (Date.now() - S.at);
-    if (S.sent || S.over || left <= 0) return null;
+    if (S.sent || S.over || left <= 0 || known()) return null; // AI が使えないと分かっている時は、頼みを待たない
     cnt("sendWait");
     return new Promise((res) => { const t = setTimeout(res, left); S.w.push(() => { clearTimeout(t); res(); }); });
   }
@@ -249,6 +249,8 @@
   // 関税：規制の表の率（「規制を調べる」の画面と同じ）＋ほかの税（22.17 の表）＋ほかの登録の国
   function dutyAns(q) {
     const cs = ctysOf(q); const c = cs[0] || premC(); if (!c) return null;
+    // 進出希望国に無い国は、前の版の答え（まだ調べていない事と、調べ方の手順）のままにする
+    if (cs.length && !((D0() || {}).regs || {})[c]) return null;
     const R = regRow(c); const r = R && String(R.duty || "").trim(); if (!r || /^要確認$/.test(r)) return null;
     const L = [];
     const P = premP(q), du = P && P.per && P.per[0] && P.per[0].c === c ? P.per[0].duty : null;
@@ -315,16 +317,35 @@
     const k = rows.length ? F(E(M("この商品の {n} の登録は、次のとおりです。", "Registered {n} data for this product:", "此商品的 {n} 登记如下。", "Datos de {n} registrados para este producto:")), { n: `<b>${E(nm)}</b>` }) : F(E(M("この商品の登録データに、{n} の記録はありません。", "There is no {n} record in this product's data.", "此商品的登记数据中没有 {n} 的记录。", "No hay datos de {n} registrados para este producto.")), { n: `<b>${E(nm)}</b>` });
     return { a: ketsu(k) + ul(L), c: M("根拠：商品の登録（", "Source: product data (", "依据：商品登记（", "Fuente: datos del producto (") + String(d.compTitle || M("材質・成分の表", "materials table", "材质・成分表", "tabla de materiales")) + M("）", ")", "）", ")") };
   }
-  V.ans = { next: nextAns, duty: dutyAns, pay: payAns, cost: costAns, ban: banAns, gloss: glossAns, rohs: rohsAns };
+  // 相手の名前を入れた質問（「Sakura Foods との経緯は？」＝アプリが例に出している聞き方）：商談の記録（D.fb）を新しい順に
+  const bareB = (b) => String(b || "").replace(/^\s*\[見本\]\s*/, "").trim();
+  const headB = (b) => { try { return String(v215325Ex(bareB(b)) || "").trim(); } catch (e) { return ""; } }; // eslint-disable-line no-undef
+  function dealAns(q) {
+    const d = D0() || {}, s = NK(q).toLowerCase();
+    const L = (Array.isArray(d.fb) ? d.fb : []).filter((r) => { if (!r || !r.b) return false; const n = NK(bareB(r.b)).toLowerCase(), h = NK(headB(r.b)).toLowerCase(); return (n && s.indexOf(n) >= 0) || (h.length >= 4 && s.indexOf(h) >= 0); });
+    if (!L.length) return null;
+    const when = (r) => String(r.d || "");
+    L.sort((a, b) => (when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0));
+    const nms = [...new Set(L.map((r) => String(r.b)))], r0 = L[0], md = (x) => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(when(x)); return m ? +m[1] + "/" + +m[2] : when(x); };
+    const k = nms.length > 1 ? F(E(M("この名前の相手は{n}社あります。", "{n} partners match this name.", "与此名称相符的客户有{n}家。", "{n} socios coinciden con este nombre.")), { n: nms.length })
+      : F(E(M("{b}（{c}）は、いま「{s}」です。商談の記録は{n}件、最新は{d}です。", "{b} ({c}) is at “{s}”. {n} record(s), latest {d}.", "{b}（{c}）当前为“{s}”。商谈记录{n}条，最新为{d}。", "{b} ({c}) está en «{s}». {n} registro(s), el último del {d}.")), { b: `<b>${E(r0.b)}</b>`, c: E(CN(r0.c)), s: `<b>${E(Tf(String(r0.st || "—")))}</b>`, n: L.length, d: E(md(r0)) });
+    const row = (r) => `<b>${E(md(r))}</b> ${nms.length > 1 ? E(r.b) + E(M("（", " (", "（", " (") + Tf(String(r.st || "—")) + M("）", ")", "）", ")")) + " " : ""}${E([r.item, r.price, r.lot, r.term].filter(Boolean).join(M("・", " · ", "・", " · ")))}${r.note || r.why ? "<br>" + E(r.note || r.why) : ""}`;
+    return { a: ketsu(k) + ul(L.slice(0, 4).map(row)), c: F(M("根拠：商談の記録 {n}件", "Source: {n} deal record(s)", "依据：商谈记录 {n}条", "Fuente: {n} registro(s) de negociación"), { n: L.length }) };
+  }
+  V.ans = { next: nextAns, duty: dutyAns, pay: payAns, cost: costAns, ban: banAns, gloss: glossAns, rohs: rohsAns, deal: dealAns };
 
   const T_NEXT = /次(に|は)?、?(何|なに)(を|から)?(すれ|したら|やれ|やる|する)|次の(一手|ステップ|作業|手順)(は|を)|まず(は)?、?(何|なに)(を|から)(すれ|したら|やれ|始)|(今|いま)(は|すぐ)?、?(何|なに)を(すれ|したら|やれ)|what (should|do) i do (next|now|first)|next step|下一步|siguiente paso/i;
   const T_PREP = /準備(が|は|を|に|する|して|すれ|したら|で)|(何|なに)を(準備|用意)|用意(する|が|は|すれ|したら)|どうやって輸出|輸出(する|の)(に|には|)?.{0,3}(やり方|進め方|流れ|手順)|\bprepar|准备/i;
   const T_DUTY = /関税|輸入税|\bdut(y|ies)\b|tariff|关税|arancel/i;
   const T_PAY = /(代金|お金|売上金|料金|支払い?|入金).{0,14}(回収|もらえ|もらう|受け取|受取|安全|確実|払って(もら|くれ)|払われ|未払|踏み倒)|(回収|未払い|踏み倒).{0,12}(方法|どう|リスク|不安|心配|防)|どうやって.{0,10}(代金|お金).{0,8}(回収|もら|受け取)|get paid|collect (the |my )?(payment|money)|收款|回款|cobrar/i;
   const T_COST = /(費用|コスト|経費|予算|お金).{0,16}(かか|必要|いる|要る|要り|どのくらい|どれくらい|いくら)|(どのくらい|どれくらい).{0,6}(費用|コスト|お金)|いくら.{0,6}(費用|コスト|かか)|費用は|cost to export|how much (does|will|do).{0,24}cost|费用|cu[aá]nto cuesta/i;
-  const T_COSTNG = /関税|送料|運賃|単価|価格|値段|\d+\s*(個|本|袋|台|着|脚|kg|箱|枚|セット)/;
-  const T_BAN = /(輸出|輸入|販売|売(る|り)?|出).{0,6}(でき|出来)(ない|ません).{0,4}国|(できない|出来ない|禁止).{0,8}国(は|が|って|も)|(which|any) countr.{0,30}(cannot|can['’]?t|not allowed|banned|prohibit)|不能(出口|进口)的?国|pa[ií]ses? .{0,20}prohib/i;
+  const T_COSTNG = /関税|送料|運賃|単価|価格|値段|誰|だれ|どちら|負担|効果|抑え|下げ|減ら|安く|削減|節約|who |save|reduce|谁|降低|节省|qui[eé]n|reducir|ahorr|\d+\s*(個|本|袋|台|着|脚|kg|箱|枚|セット)/;
+  const T_BAN = /(輸出|輸入|販売|売(る|り)?|出).{0,6}(でき|出来)(ない|ません).{0,4}国|(できない|出来ない|禁止).{0,8}国(は|が|って|も)|(which|any|what) countr.{0,30}(cannot|can['’]?t|can (i|we) not|not allowed|banned|prohibit)|不能(出口|进口)的?国|国家.{0,6}(不能|禁止|不可以?)(出口|进口|销售)|pa[ií]ses? .{0,20}prohib/i;
   const T_TIME = /(どのくらい|どれくらい).{0,6}(期間|日数|時間)|(期間|日数).{0,10}(どのくらい|どれくらい|かか)|(何日|何週間|何か月|何ヶ月|何カ月).{0,8}(かか|くらい|ぐらい|必要|です)|いつ(まで|ごろ|頃)?.{0,8}(届|着|出荷|納品)|期間(は|が|って)|how long|多久|cu[aá]nto tiempo/i;
+  // 期間・準備でも、聞いている物が別にある時（賞味期間・保証期間・展示会の準備など）は、納期や STEP では答えない
+  const T_TIMENG = /送料|運賃|見積|賞味|消費期|保証|有効|保存|保管|耐用|使用期|契約|支払|入金|回収|認証|認可|許可|登録|申請|審査|検査|展示|見本市|返品|返信|回答|商談|特許|商標|通関|税関|EPA|warranty|shelf|expir|valid|certif|approv|regist|customs|payment|保质|有效|认证|付款|清关|garant|caduc|vencim|certific|aduan|pago/i;
+  const T_PREPNG = /展示|見本市|商談|面談|会議|打ち?合わ?せ|サンプル|試供|資料|カタログ|動画|写真|契約|見積|インボイス|請求|書類|梱包|発送|船積|通関|支払|口座|資金|人材|通訳|英語|サイト|認証|許可|検査|申請|expo|trade show|meeting|sample|document|invoice|catalog|quot|contract|展会|会议|样品|文件|资料|发票|合同|feria|reuni|muestra|documento|factura|contrato/i;
+  const T_DEAL = /経緯|いきさつ|状況|商談|やりとり|やり取り|記録|履歴|反応|要望|どうなっ|history|status|record|how (is|are)|经过|进展|商谈|记录|反馈|historial|estado|registro/i;
   function topicOf(q) {
     const s = NK(q);
     if (T_BAN.test(s)) return "ban";
@@ -332,8 +353,8 @@
     if (T_PAY.test(s)) return "pay";
     if (T_NEXT.test(s)) return "next";
     if (T_COST.test(s) && !T_COSTNG.test(s)) return "cost";
-    if (T_TIME.test(s) && !/送料|運賃|見積/.test(s)) return "time";
-    if (T_PREP.test(s)) return "prep";
+    if (T_TIME.test(s) && !T_TIMENG.test(s)) return "time";
+    if (T_PREP.test(s) && !T_PREPNG.test(s)) return "prep";
     if (/とは|って何|ってなに|の意味/.test(s)) return "gloss";
     return "";
   }
@@ -357,8 +378,27 @@
     return null;
   }
   const softHtml = () => `<p class="u24-soft">${E(M("登録データには、この質問に合う答えがありません。", "Your registered data has no answer to this question.", "登记数据中没有与此问题相符的答案。", "Sus datos no contienen una respuesta a esta pregunta."))}</p>`;
+  // 「答えられませんでした」に付く聞き方の例を、いまの商品の国・数量に直す（会話の欄の答えと同じ決まり。質問窓の登録データの答えには入っていなかった）
+  function exFix(a) {
+    try {
+      const d = D0() || {}, t = (() => { try { return TEN; } catch (e) { return null; } })() || {}; // eslint-disable-line no-undef
+      const tg = (Array.isArray(t.targets) && t.targets.length ? t.targets : Object.keys(d.regs || {}))[0] || "";
+      const m = /([\d,]+)\s*([^\d\s（(〜~]*)/.exec(NK(d.moq || ""));
+      const u = m ? m[2] || (() => { try { return String(premP("").B.u || ""); } catch (e) { return ""; } })() : ""; // 最小ロットに単位が無い商品は、前提の行と同じ単位
+      const q = m && u ? (parseFloat(m[1].replace(/,/g, "")) <= 1 ? "2" : m[1]) + u : "";
+      let s = String(a || "");
+      if (tg && tg !== "香港") s = s.split("<b>香港</b>の関税は？").join(`<b>${E(tg)}</b>の関税は？`);
+      if (q && !/袋/.test(q)) s = s.split("<b>500袋</b>だといくら？").join(`<b>${E(q)}</b>だといくら？`);
+      // 相手の名前：見本の商品は「[見本]」だけになっていた。商談の記録が無い商品は、聞けないのでこの例を外す
+      const nm = d.fb && d.fb[0] ? headB(d.fb[0].b) : "";
+      if (nm) s = s.split("<b>[見本]</b> との経緯は？").join(`<b>${E(nm)}</b> との経緯は？`);
+      else if (!(d.fb && d.fb.length)) s = s.replace(/\s*・「<b>取引先名<\/b> との経緯は？」（[^）]*）(?:<br>)?/, "");
+      return s;
+    } catch (e) { err("exFix", e); return a; }
+  }
   async function better(q, x) {
     const tp = on("better") && !splitOf(q) ? topicOf(q) : "";
+    if (on("better") && isNo(x) && !splitOf(q) && T_DEAL.test(NK(q))) { try { const y = dealAns(q); if (y) { cnt("better_deal"); return Object.assign({}, x || {}, y, { v92off: 1, u24: "deal" }); } } catch (e) { err("ans_deal", e); } }
     if (tp && !fits(tp, x)) {
       let y = null;
       try {
@@ -368,11 +408,12 @@
         else if (tp === "cost") y = costAns(q);
         else if (tp === "ban") y = banAns();
         else if (tp === "gloss") y = glossAns(q);
-        else if (tp === "time") { const r = await W.v92aiOffline(M("納期は？", "What is the lead time?", "交货期是？", "¿Cuál es el plazo de entrega?")); if (r && !isNo(r)) y = { a: r.a, c: r.c }; }
+        else if (tp === "time") { const r = await W.v92aiOffline("納期は？"); /* 答えの文は画面の言葉で返る */ if (r && !isNo(r)) y = { a: r.a, c: r.c }; }
       } catch (e) { err("ans_" + tp, e); y = null; }
       if (y && txt(y.a)) { cnt("better_" + tp); return Object.assign({}, x || {}, y, { v92off: 1, u24: tp }); }
     }
     if (on("better") && isNo(x)) {
+      x = Object.assign({}, x || {}, { a: exFix((x && x.a) || "") });
       const e = pendOf(q);
       if (e) { SOFT.set(e, { a: String((x && x.a) || ""), c: String((x && x.c) || "") }); if (SOFT.size > 12) SOFT.delete(SOFT.keys().next().value); cnt("soft"); return Object.assign({}, x || {}, { a: softHtml(), c: "", v92off: 1, u24: "soft" }); }
     }
