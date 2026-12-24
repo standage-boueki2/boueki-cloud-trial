@@ -43,9 +43,9 @@
 
   /* ══════════ 書体の名前 → 画面の書体。PDF を作る間は、資料に入れる書体だけを使う ══════════ */
   const LAT = { "Noto Sans JP": ["'Noto Sans JP'", "'V131 JP'"], Garamond: ["'V131 Gara',Garamond,'EB Garamond'", "'V131 Gara'"], "Segoe UI Light": ["'V131 Sans L','Segoe UI Light','Segoe UI'", "'V131 Sans L'"], "Segoe UI": ["'V131 Sans','Segoe UI'", "'V131 Sans'"], "Segoe UI Semibold": ["'V131 Sans S','Segoe UI Semibold','Segoe UI'", "'V131 Sans S'"] };
-  const EA = { ja: ["'Noto Sans JP','Yu Gothic','Hiragino Sans',Meiryo", "'V131 JP'"], zhCN: ["'Microsoft YaHei','PingFang SC','Noto Sans SC','V131 SC'", "'V131 SC','V131 JP'"], zhTW: ["'Microsoft JhengHei','PingFang TC','V131 TC','Noto Sans TC'", "'V131 TC','V131 JP'"], ko: ["'Malgun Gothic','Apple SD Gothic Neo','V131 KR','Noto Sans KR'", "'V131 KR','V131 JP'"] };
+  const EA = { ja: ["'Noto Sans JP','Yu Gothic','Hiragino Sans',Meiryo", "'V131 JP'"], zhCN: ["'Microsoft YaHei','PingFang SC','V131 SC','Noto Sans SC'", "'V131 SC','V131 JP'"], zhTW: ["'Microsoft JhengHei','PingFang TC','V131 TC','Noto Sans TC'", "'V131 TC','V131 JP'"], ko: ["'Malgun Gothic','Apple SD Gothic Neo','V131 KR','Noto Sans KR'", "'V131 KR','V131 JP'"] };
   EA.en = EA.es = EA.ja;
-  V.css = (f, lang) => { const i = V.pdfing ? 1 : 0; if (lang === "vi" || lang === "th") return "'V131 Vi','V131 Thai','V131 JP'" + (i ? "" : ",'Segoe UI','Leelawadee UI',sans-serif"); const a = LAT[f] ? LAT[f][i] : i ? (/georgia|times|serif|cambria|mincho|明朝/i.test(f) ? "'V131 Gara'" : /noto sans|gothic|meiryo|hiragino|yahei|jhenghei|malgun/i.test(f) ? EA.ja[1] : "'V131 Sans'") : "'" + f + "'", e = (EA[lang] || EA.ja)[i]; return a + "," + e + (i ? "" : ",'V131 JP',sans-serif"); };
+  V.css = (f, lang) => { const i = V.pdfing ? 1 : 0; if (lang === "vi" || lang === "th") return "'V131 Vi','V131 Thai','V131 JP'" + (i ? "" : ",'Segoe UI','Leelawadee UI',sans-serif"); const e = (EA[lang] || EA.ja)[i], z = i ? "" : ",'V131 JP',sans-serif"; if (/noto sans jp|yahei|jhenghei|malgun/i.test(f)) return e + z; /* ゴシック体の資料は、その言語の書体だけで描く（日本語の書体を先に置くと、中国語で字の太さがまだらになる） */ const a = LAT[f] ? LAT[f][i] : i ? (/georgia|times|serif|cambria|mincho|明朝/i.test(f) ? "'V131 Gara'" : /noto sans|gothic|meiryo|hiragino/i.test(f) ? EA.ja[1] : "'V131 Sans'") : "'" + f + "'"; return a + "," + e + z; };
   V.eaFaces = (lang) => ({ zhCN: ["V131 SC", "V131 JP"], zhTW: ["V131 TC", "V131 JP"], ko: ["V131 KR", "V131 JP"] }[lang] || ["V131 JP"]);
   const parasHtml = (V.paras = (el, lang, deck) => {
     const Fo = (deck && deck.font) || { b: "Segoe UI" };
@@ -87,9 +87,15 @@
   const width = (V.width = (t, r, lang, deck) => { const f = `${r.i ? "italic " : ""}${r.b ? 700 : 400} 100px ${V.css(r.f || (deck.font || {}).b || "Noto Sans JP", lang)}`, k = f + "|" + t; let w = wc[k]; if (w == null) { cv.font = f; w = wc[k] = cv.measureText(t).width / 100; } return w * (r.sz || 14) + (r.spc || 0) * t.length; });
   V.freshW = () => { Object.keys(wc).forEach((k) => delete wc[k]); };
   let seg = null; const cut = (s, lang) => { if (lang === "ja") return J.cut(s); if (lang === "zhCN" || lang === "zhTW") { try { seg = seg || new Intl.Segmenter("zh", { granularity: "word" }); const L = Array.from(seg.segment(s), (x) => x.segment), o = []; L.forEach((x) => { const p = o[o.length - 1]; if (p != null && J.keep(p[p.length - 1], x[0])) o[o.length - 1] = p + x; else o.push(x); }); return o; } catch (e) { return [s]; } } return null; };
+  /* 英語・スペイン語：数字と単位を離さない。最後の行に1語だけ残さない（改行は入れず、離れない空白でつなぐ） */
+  const NB = "\u00a0", latin = (p, w, lang, deck) => {
+    if (p.r.length !== 1 || !p.r[0].t) return p; const r = p.r[0], t0 = String(r.t); let t = t0.replace(/\b([A-Z]{3}) (?=\d)/g, "$1" + NB).replace(/(\d) (?=(?:million|billion|millones|mil|g|kg|mg|ml|mL|l|L|cm|mm|m|km|%|USD|JPY|EUR|NTD|SGD|THB|CNY|HKD|KRW|MYR|IDR|VND|GBP|AUD)\b|%)/g, "$1" + NB);
+    if (width(t, r, lang, deck) > w && !/\n/.test(t)) { const a = t.split(" "); let tail = a.pop(), n = 0; while (a.length > 2 && n < 3) { const x = a[a.length - 1] + NB + tail, d = width(x, r, lang, deck); if (d > w * 0.5 || width(tail, r, lang, deck) > w * 0.3) break; a.pop(); tail = x; n++; } t = a.concat(tail).join(" "); }
+    return t === t0 ? p : Object.assign({}, p, { r: [Object.assign({}, r, { t })] });
+  };
   /* 段落 p を幅 w で折る。bal＝行の長さをそろえる */
   V.wrap = function (p, w, lang, deck, bal) {
-    const full = p.r.map((r) => String(r.t == null ? "" : r.t)).join(""); if (!/[ぁ-んァ-ヶ一-鿿]/.test(full)) return p; const parts = []; let at = 0; const own = []; p.r.forEach((r) => { const n = String(r.t == null ? "" : r.t).length; own.push([at, at + n, r]); at += n; });
+    const full = p.r.map((r) => String(r.t == null ? "" : r.t)).join(""); if ((lang === "en" || lang === "es") && deck && deck.v131 === "p") return latin(p, w, lang, deck); if (!/[ぁ-んァ-ヶ一-鿿]/.test(full)) return p; const parts = []; let at = 0; const own = []; p.r.forEach((r) => { const n = String(r.t == null ? "" : r.t).length; own.push([at, at + n, r]); at += n; });
     const wid = (a, b) => own.reduce((s, o) => { const i = Math.max(a, o[0]), j = Math.min(b, o[1]); return j > i ? s + width(full.slice(i, j).replace(/\s+$/, (m) => (j === b ? "" : m)), o[2], lang, deck) : s; }, 0);
     const br = []; let base = 0; full.split("\n").forEach((line) => {
       const c = p.at ? [].concat(...line.split(new RegExp("(?<=" + p.at + ")")).map((x) => (width(x, p.r[0], lang, deck) > w ? cut(x, lang) || [x] : [x]))) : cut(line, lang) || [line], pos = [0]; c.forEach((x) => pos.push(pos[pos.length - 1] + x.length)); const P = pos.map((x) => x + base);
