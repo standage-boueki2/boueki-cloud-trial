@@ -93,12 +93,19 @@
     cnt("sendWait");
     return new Promise((res) => { const t = setTimeout(res, left); S.w.push(() => { clearTimeout(t); res(); }); });
   }
+  // 2つ以上聞く質問は、問いごとに AI に頼む（頼みの文に質問の全部が入らない）ので、会話の控え（22.19 aiw）に「頼んだ」の印が付かないことがある
+  // → 印が無いと、登録データの答えを先に出した後に届いた AI の答えが捨てられる。問いの1つに AI が答えた時に、印を付ける
+  const partOf = (q) => { const p = q.split("\n")[0].trim(); for (let i = ASK.length - 1; p && i >= 0; i--) if (ASK[i].parts && ASK[i].parts.indexOf(p) >= 0) return ASK[i]; return null; };
+  function partAsked(S) {
+    try { const a = AW(), k = norm(S.q0); if (a && Array.isArray(a.L)) a.L.forEach((e) => { if (e.k === k && !e.asked && !e.aiEnd && (e.st === "wait" || e.st === "altwait")) { e.asked = Date.now(); cnt("partAsked"); } }); } catch (e) { err("partAsked", e); }
+  }
   if (typeof W.llmAsk === "function" && !W.llmAsk.__u24ai) {
     const la0 = W.llmAsk;
     const g = function (q, maxTok, opts) {
       let S = null;
       try { const o = opts || {}; if (on("send") && ASK.length && typeof q === "string" && !o.bg) for (let i = ASK.length - 1; i >= 0 && !S; i--) { const x = ASK[i]; if (!x.sent && !x.over && (q.indexOf(x.q0) >= 0 || (x.parts && x.parts.indexOf(q.split("\n")[0].trim()) >= 0)) && !(A92() && A92().offQ && A92().offQ.has(x.q0))) S = x; } } catch (e) { err("llm", e); }
       const r = la0.apply(this, arguments);
+      try { const P = on() && typeof q === "string" ? partOf(q) : null; if (P && r && typeof r.then === "function") r.then(() => partAsked(P), () => {}); } catch (e) { err("part", e); }
       if (S && r && typeof r.then === "function") { S.llm++; const end = () => { if (S.llm <= 0 && !S.over) { S.over = Date.now(); wake(S); } }; r.then(() => { S.llm--; setTimeout(end, 400); }, () => { S.llm--; if (!S.parts) end(); else setTimeout(end, 400); }); } // 送らずに断られた時（上限など）は、すぐ終わりにする
       return r;
     };
@@ -155,10 +162,12 @@
     const t = Date.now(), J = (x) => JSON.stringify(x).slice(1, -1);
     const live = ASK.filter((x) => t - x.at < V.cfg.maxMs);
     let S = live.filter((x) => body.indexOf(J(x.q0)) >= 0).pop() || null, part = "", b = null;
-    if (!S && live.length && isA) {
+    // 問いの1つの頼みには、質問の全部が入らない。会話の履歴に前の質問が入っているので、それより新しい質問の問いかを先に見る
+    const newer = (x) => x.parts && (!S || x.at > S.at);
+    if (isA && live.some(newer)) {
       b = JSON.parse(body);
-      const u1 = lastUser(b).split("\n")[0].trim();
-      if (u1.length >= 2 && u1.length <= 80) { S = live.filter((x) => x.parts && x.parts.indexOf(u1) >= 0).pop() || null; if (S) part = u1; }
+      const u1 = lastUser(b).split("\n")[0].trim(), X = u1.length >= 2 && u1.length <= 80 ? live.filter((x) => newer(x) && x.parts.indexOf(u1) >= 0).pop() : null;
+      if (X) { S = X; part = u1; }
     }
     if (S && !S.sent) { S.sent = t; wake(S); }
     if (on("road") && body.indexOf(ROADH) >= 0) {
