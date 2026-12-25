@@ -3,6 +3,7 @@
 import re,subprocess,hashlib,base64,json,sys,os,shutil
 R,MAIN,VER,OUT=sys.argv[1:5]; RD=len(sys.argv)>5; HERE=os.path.dirname(os.path.abspath(__file__))
 g=lambda *a: subprocess.run(['git',*a],capture_output=True,cwd=R,check=True).stdout
+SHA=g('rev-parse',MAIN).decode().strip(); MAIN=SHA      # 土台にした公開中のコミット（release.py が、公開の直前に動いていないかを見る）
 base=g('show',MAIN+':index.html').decode(); assert '\r' not in base
 assert not g('ls-tree','--name-only',MAIN,'imp1225').strip(),'imp1225 がもうある'
 js=open(HERE+'/imp25.js','rb').read(); h=hashlib.sha256(js).hexdigest()[:10]
@@ -27,5 +28,5 @@ new=hs(t); assert len(new)==len(old)
 for o,w in zip(old,new):
     if o!=w: sub1(o,w)
 assert set(new)<=set(csp(t)),'CSP に足りない'
-os.makedirs(OUT+'/imp1225',exist_ok=True); open(OUT+'/imp1225/imp25.js','wb').write(js); open(OUT+'/index.html','w',newline='').write(t); open(OUT+'/version.json','w',newline='').write(json.dumps({"build":build,"ver":VER}))
-print('ver',v0,'->',VER,'n',n0,'->',n0+c(t)-c(base),'build',build,'足した字数',len(t)-len(base))
+os.makedirs(OUT+'/imp1225',exist_ok=True); open(OUT+'/imp1225/imp25.js','wb').write(js); open(OUT+'/index.html','w',newline='').write(t); open(OUT+'/base.txt','w').write(SHA); open(OUT+'/version.json','w',newline='').write(json.dumps({"build":build,"ver":VER}))
+print('土台',SHA[:7],'ver',v0,'->',VER,'n',n0,'->',n0+c(t)-c(base),'build',build,'足した字数',len(t)-len(base))

@@ -23,5 +23,14 @@ AI がつながっていない時は 1 だけが効き、ほかは今までど�
 ## 外し方
 `IMP25.sw = false`（1つずつは `IMP25.opt.full`・`pdf`・`chk`・`book`・`diff` を `false`）。読み込みの行を消しても元に戻ります。
 
-## 公開する時
-公開中の先頭を取り直してから、`pub.py` で候補を作ります（読み込みの行は `login/lg29.js` のすぐ前。`index.html` で変わるのは6行だけ）。版の番号はここでは決めていません。
+## 公開する時（ほかの未公開の作業が載った後に、その上へ）
+1. 両方のリポジトリの公開中の先頭を取り直す（古い `index.html` や `rm/hojo.json` で上書きしない）
+2. 候補を作る：`python3 imp1225/pub.py <リポジトリ> origin/main <新しい番号> <出力> [rd]`。読み込みの行は `login/lg29.js` のすぐ前。`index.html` で変わるのは6行だけ
+3. 公開中の先頭の写しに候補を重ねて、試験を流す（下）
+4. 送る：`python3 imp1225/release.py <リポジトリ> <出力> <コミット文> [--readme 1段落] --push`（公開中の先頭が動いていたら止まる。force はしない）。載せるのは `imp1225/imp25.js`・`index.html`・`version.json` だけ（刷新版は `README.md` に1段落）。この説明書・`pub.py`・`release.py`・`test/` は載せない
+
+## 試験（`test/`・資料は全部作り物）
+- `test/mk.py`：試験の資料を作る（`openpyxl`・`python-pptx`）
+- `test/run.sh <アプリ> <結果のフォルダ>`：28場面＋逃げ道4つ＋「1件目と同じ」＋警告3つ
+- `node test/flow.js <アプリ> <結果のファイル>`：4工程の①〜③。直す前と後の結果のファイルが同じになること
+- `node test/csp.js <アプリ>`：読み込み・CSP の違反・エラーが無いこと
