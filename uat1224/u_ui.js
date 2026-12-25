@@ -14,6 +14,9 @@
    ・zero ＝No.829：STEP の「0%」は、始めたばかりの人には「何もしていない」としか読めず、読み上げでも残る → 0 の時は、％でなく今もある数え方「0/2項目」だけを出す（数は変えない）
    ・yen  ＝①：受注の箱の「合計 US$…」の横に円とレート（②の 22.27 dz5 ui2 と同じ元＝V125DAT.rate／yen・同じ言い方）
    ・pick ＝ログイン直後に選んだ商品が、4秒以内だと前の商品へ戻される（22.19 sel (4) の「押していないのに変わった」守りが、選んだ操作も止める）→ 選んだ時はその守りを終える
+   ・dup  ＝英・中・西の画面（回帰試験で見つけた物）：同じ文が重なって出る（中国語の「ドキュメント」の説明など）
+        原因：折り方の直し（22.26）と長い文をたたむ層（22.03・22.06）が、訳した字を「前の字＋包んだ字＋続きの字」に分けた後に、土台の翻訳（i18nText）が前の字へ訳の全文を書き直す
+        直し：分けた字をつなぐと前に訳した全文と同じなら、書き直さない。前の字に全文が戻っている時は、残った切れ端を外す。日本語の画面では何もしない
    切り替え：読み込む前に window.U24UI = false で入れない。U24UI.sw = false で全部外れる・U24UI.opt.<名前> = false で1つずつ外れる。最後のエラーは U24UI.err。 */
 (function () {
   "use strict";
@@ -23,7 +26,7 @@
   if (V.__l) return;
   V.__l = 1; V.ver = "uat1224 ui";
   if (V.sw == null) V.sw = true;
-  V.opt = Object.assign({ nav: true, fab: true, click: true, rail: true, lgend: true, zero: true, yen: true, pick: true }, V.opt || {});
+  V.opt = Object.assign({ nav: true, fab: true, click: true, rail: true, lgend: true, zero: true, yen: true, pick: true, dup: true }, V.opt || {});
   V.err = null; V.errs = []; V.n = {};
   function err(w, e) { var m = w + "：" + String((e && e.message) || e).slice(0, 200); V.err = m; V.errs.push(m); if (V.errs.length > 20) V.errs.shift(); }
   function cnt(k) { V.n[k] = (V.n[k] || 0) + 1; }
@@ -354,6 +357,71 @@
     } catch (x) { err("pick", x); }
   }, true);
 
+  /* ═════ dup（英・中・西）：分けて置いてある訳文は、書き直さない ═════
+     字を分ける層（折り方 22.26・長い文をたたむ 22.03／22.06 など）は、字を変えずに「前の字＋包んだ字＋続きの字」にする。どの層が分けたかは見ず、つないだ字で確かめる。
+     TR：字のノードごとに、最後に訳した全文（v）・言語（l）・元の字（o） */
+  var TR = typeof WeakMap === "function" ? new WeakMap() : null, WRAP = ".v126u1-wd,[data-zsp],[data-zsw],[data-z6h]";
+  function i18() { try { return typeof I18N !== "undefined" && I18N ? I18N : null; } catch (e) { return null; } } // eslint-disable-line no-undef
+  // 次の字のかたまり（前の字のほうが包まれている時は、包みの外へ出る）
+  function inWrap(x) { var p = x.parentNode; return !!p && p.nodeType === 1 && p.matches(WRAP); }
+  function nextOf(x) { while (!x.nextSibling && inWrap(x)) x = x.parentNode; return x.nextSibling; }
+  // n と、続きの字をつなぐと、全文 full と同じか
+  function whole(n, full) {
+    var s = n.nodeValue, x = n;
+    while (s.length < full.length) { if (full.slice(0, s.length) !== s) return false; x = nextOf(x); if (!x) return false; if (x.nodeType === 1 || x.nodeType === 3) s += x.textContent; }
+    return s === full;
+  }
+  // 続きの字（字を分ける層が包んだ物と、その間の字だけ）のうち、つなぐと全文 full の終わりと同じになる所まで（「。」だけ・1字だけの一致は数えない）
+  function tails(n, full) {
+    var L = [], s = "", k = 0, w = inWrap(n), x = nextOf(n);
+    while (x && s.length < full.length && (x.nodeType === 3 || (x.nodeType === 1 && x.matches(WRAP)))) { L.push(x); s += x.textContent; if (x.nodeType === 1) w = true; if (w && s.length > 1 && /[\p{L}\p{N}]/u.test(s) && full.slice(-s.length) === s) k = L.length; x = nextOf(x); }
+    return L.slice(0, k);
+  }
+  function joined(L) { return L.map(function (x) { return x.textContent; }).join(""); }
+  function drop(L) { L.forEach(function (x) { if (x.parentNode) x.parentNode.removeChild(x); }); cnt("dupCut"); }
+  // 戻り値 true＝もう訳し終わっている。切れ端を外すのは、前の字に全文があると確かめられた時だけ（ほかの層が前の字の一部を変えた時は触らない）
+  function split(n, lg) {
+    var c = n.parentNode && nextOf(n) ? TR.get(n) : null; if (!c) return false;
+    var v = n.nodeValue;
+    if (v !== c.v && whole(n, c.v)) { if (c.l === lg) return true; var A = tails(n, c.v); if (v + joined(A) === c.v) { n.nodeValue = c.v; drop(A); } return false; }
+    var L = tails(n, c.v), t = joined(L);
+    if (t && (v === c.o || v === c.v)) drop(L);
+    return false;
+  }
+  function hookText() {
+    var o; try { o = i18nText; } catch (e) { return; } // eslint-disable-line no-undef
+    if (typeof o !== "function" || o.__u24ui || !TR) return;
+    var f = carry(o, function (n) {
+      var T = null, v0 = "";
+      try {
+        T = on("dup") && n && n.nodeType === 3 ? i18() : null;
+        if (T && T.lang === "ja") T = null;
+        if (T) { if (split(n, T.lang)) { cnt("dup"); return; } v0 = n.nodeValue; }
+      } catch (e) { err("dup", e); T = null; }
+      var r = o.apply(this, arguments);
+      try {
+        if (T && T.orig && T.orig.has(n)) {
+          var v1 = n.nodeValue, c = TR.get(n);
+          if (!c || c.v !== v1 || c.l !== T.lang) TR.set(n, { v: v1, l: T.lang, o: T.orig.get(n) });
+          if (v1 !== v0 && n.parentNode && nextOf(n)) { var L = tails(n, v1); if (L.length) drop(L); } // いま全文を入れた：前に分けた切れ端が残っていれば外す
+        }
+      } catch (e) { err("dupSet", e); }
+      return r;
+    });
+    f.__u24ui = 1; f.__u24orig = o;
+    try { i18nText = f; } catch (e) { err("i18nText", e); } // eslint-disable-line no-global-assign, no-undef
+    // 言語を変える時は、元の字へ戻す前に1つにまとめる（日本語へ戻した時に、前の言語の切れ端を残さない）
+    var q; try { q = i18nRestore; } catch (e) { return; } // eslint-disable-line no-undef
+    if (typeof q !== "function" || q.__u24ui) return;
+    var g = carry(q, function () {
+      try { var T = on("dup") ? i18() : null; if (T && T.orig) T.orig.forEach(function (v, n) { if (n.isConnected) split(n, ""); }); } catch (e) { err("dupBack", e); }
+      return q.apply(this, arguments);
+    });
+    g.__u24ui = 1; g.__u24orig = q;
+    try { i18nRestore = g; } catch (e) { err("i18nRestore", e); } // eslint-disable-line no-global-assign, no-undef
+  }
+  V.dupHook = hookText;
+
   /* ═════ いつ動くか：画面の仕上げ（RDX.after）の後。ほかの層が後から書き直す分は、少し後に2回だけ ═════ */
   var wasLocked = null, lt = [];
   function light() { zero(); lgend(); railText(); yen(); }
@@ -384,7 +452,8 @@
     var o = R.jnyPaint, f = carry(o, function () { var r = o.apply(this, arguments); try { if (!locked()) zero(); } catch (e) { err("jny", e); } return r; });
     f.__u24ui = 1; f.__u24orig = o; R.jnyPaint = f;
   }
-  function start() { hookAfter(); hookJny(); wrapToast(); bindSide(); post(); }
+  function start() { hookAfter(); hookJny(); hookText(); wrapToast(); bindSide(); post(); }
+  hookText();
   if (!hookAfter()) { try { W.addEventListener("load", start, { once: true }); } catch (e) { /* 無視 */ } }
   var rz = 0;
   W.addEventListener("resize", function () { release("resize"); clearTimeout(rz); rz = setTimeout(function () { try { if (locked()) return; railText(); fab(); } catch (e) { err("resize", e); } }, 450); });
