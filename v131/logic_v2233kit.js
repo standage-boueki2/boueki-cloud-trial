@@ -93,6 +93,13 @@
     if (width(t, r, lang, deck) > w && !/\n/.test(t)) { const a = t.split(" "); let tail = a.pop(), n = 0; while (a.length > 2 && n < 3) { const x = a[a.length - 1] + NB + tail, d = width(x, r, lang, deck); if (d > w * 0.5 || width(tail, r, lang, deck) > w * 0.3) break; a.pop(); tail = x; n++; } t = a.concat(tail).join(" "); }
     return t === t0 ? p : Object.assign({}, p, { r: [Object.assign({}, r, { t })] });
   };
+  /* 中国語：行の数はそのままで、句読点の後や「的」の後のような意味の切れ目を選んで折る（「柚子／皮」「輕輕一／撒」のような、言葉の途中に見える折り方をしない） */
+  const zhBr = (P, line, n, w, wid) => {
+    const m = P.length - 1, b0 = P[0]; if (n < 2 || n > 6 || m < n || m > 160) return null; const av = wid(b0, P[m]) / n, PU = "，。、；：！？,;:!?";
+    const pen = (i) => { const h = line.slice(0, P[i] - b0).replace(/\s+$/, ""), t = line.slice(P[i] - b0).replace(/^\s+/, ""), a = h[h.length - 1] || "", b = t[0] || ""; let c = a !== "、" && PU.indexOf(a) >= 0 ? 0 : a === "、" || a === "→" ? 0.06 : /[）」』)]/.test(a) && !/\d/.test(b) ? 0.12 : a === "的" ? 0.22 : /[與和及或並但讓從在与并让从]/.test(b) ? 0.26 : 0.42; if (c >= 0.2) { let k = 0; while (k < t.length && PU.indexOf(t[k]) < 0) k++; if (k <= 2) c += 0.3; k = 0; while (k < h.length && PU.indexOf(h[h.length - 1 - k]) < 0) k++; if (k <= 1) c += 0.2; } return c; };
+    const sq = (q, z) => { const d = (av - q) / w; return d * d * (z && d > 0 ? 1.2 : 2); }, mem = {}, go = (i, l) => { if (l === 1) { const q = wid(P[i], P[m]); return q > w ? null : { c: sq(q, 1), b: [] }; } const k = i + ":" + l; if (k in mem) return mem[k]; let best = null; for (let j = i + 1; j <= m - l + 1; j++) { const q = wid(P[i], P[j]); if (q > w) break; const y = go(j, l - 1); if (!y) continue; const c = y.c + sq(q) + pen(j); if (!best || c < best.c - 1e-9) best = { c, b: [P[j]].concat(y.b) }; } return (mem[k] = best); };
+    const o = go(0, n); return o && o.b;
+  };
   /* 段落 p を幅 w で折る。bal＝行の長さをそろえる */
   V.wrap = function (p, w, lang, deck, bal) {
     const full = p.r.map((r) => String(r.t == null ? "" : r.t)).join(""); if ((lang === "en" || lang === "es") && deck && deck.v131 === "p") return latin(p, w, lang, deck); if (!/[ぁ-んァ-ヶ一-鿿]/.test(full)) return p; const parts = []; let at = 0; const own = []; p.r.forEach((r) => { const n = String(r.t == null ? "" : r.t).length; own.push([at, at + n, r]); at += n; });
@@ -100,7 +107,7 @@
     const br = []; let base = 0; full.split("\n").forEach((line) => {
       const c = p.at ? [].concat(...line.split(new RegExp("(?<=" + p.at + ")")).map((x) => (width(x, p.r[0], lang, deck) > w ? cut(x, lang) || [x] : [x]))) : cut(line, lang) || [line], pos = [0]; c.forEach((x) => pos.push(pos[pos.length - 1] + x.length)); const P = pos.map((x) => x + base);
       const lay = (mw) => { const L = []; let s = 0; for (let i = 1; i < P.length; i++) if (i > s + 1 && wid(P[s], P[i]) > mw) { L.push(P[i - 1]); s = i - 1; } return L; };
-      let L = lay(w); if (bal && L.length && L.length < 4) { let lo = w * 0.45, hi = w; for (let k = 0; k < 9; k++) { const m = (lo + hi) / 2; if (lay(m).length === L.length && !lay(m).some((x, i, A) => wid(i ? A[i - 1] : base, x) > w) && wid(lay(m)[L.length - 1], base + line.length) <= m) hi = m; else lo = m; } L = lay(hi); }
+      let L = lay(w); const zb = bal && !p.at && L.length && /^zh/.test(lang) ? zhBr(P, line, L.length + 1, w, wid) : null; if (zb) L = zb; else if (bal && L.length && L.length < 4) { let lo = w * 0.45, hi = w; for (let k = 0; k < 9; k++) { const m = (lo + hi) / 2; if (lay(m).length === L.length && !lay(m).some((x, i, A) => wid(i ? A[i - 1] : base, x) > w) && wid(lay(m)[L.length - 1], base + line.length) <= m) hi = m; else lo = m; } L = lay(hi); }
       br.push(...L); base += line.length + 1; });
     if (!br.length) return p; const r2 = own.map((o) => { let t = "", a = o[0]; br.filter((x) => x > o[0] && x <= o[1]).forEach((x) => { if (x === o[1] && o !== own[own.length - 1]) return; t += full.slice(a, x).replace(/[ \u3000]+$/, "") + "\n"; a = x; }); t += full.slice(a, o[1]); return Object.assign({}, o[2], { t }); });
     br.forEach((x) => { const i = own.findIndex((o) => x === o[1]); if (i >= 0 && i < own.length - 1 && !/\n$/.test(r2[i].t)) r2[i].t = r2[i].t.replace(/[ \u3000]+$/, "") + "\n"; }); void parts; return Object.assign({}, p, { r: r2 });
