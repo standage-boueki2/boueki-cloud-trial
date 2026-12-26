@@ -1,5 +1,5 @@
 # 記入表の試験（form.js）に使う資料を作る（全部、作り物の言葉。引数：出力のフォルダ。無ければ、このファイルの隣の data/form/）
-#   a/ いろいろな形の記入表・規格書 63種類　b/ 意地の悪い形 25種類　c/ セルの結合・化粧品・記入例の列に書いた用紙 13種類　f/ 形をくじで変えた記入表 300通り　n/ 普通の資料 300通り。want.json に、登録された時の正しい値を書く
+#   a/ いろいろな形の記入表・規格書 63種類　b/ 意地の悪い形 25種類　c/ セルの結合・化粧品・記入例の列に書いた用紙 13種類　d/ 見出しと答えの書き方 71種類　f/・h/ 形をくじで変えた記入表 300通りずつ　n/ 普通の資料 300通り。want.json に、登録された時の正しい値を書く
 import openpyxl, os, json, csv, io, random, sys
 from docx import Document
 from pptx import Presentation
@@ -239,6 +239,100 @@ CO2 = [("会社名", "株式会社みほん化粧品"), ("商品名", "みほん
 INC = [["成分名", "配合率", "目的"], ["水", "80%", "溶剤"], ["グリセリン", "15%", "保湿"], ["BG", "5%", "保湿"]]
 book("c5_化粧品_全成分の表", [("登録シート", [["No.", "項目", "内容", "検査方法"]] + [[i + 1, a, b, "書類で確認"] for i, (a, b) in enumerate(CO2)]), ("全成分", INC)], {"co": "株式会社みほん化粧品", "item": "みほん化粧水", "moq": "300本", "inci": ["水", "グリセリン", "BG"]})
 finish()
+# ───── d：見出しと答えの書き方 71種類（必須の印・説明の列・前回の回答・社内の欄・日本語と英語・番号の付いた見出し・選ぶ欄・見出しに書いた単位など）
+start("d")
+def grp(rows):
+    out, last = [], None
+    for g, *r in rows: out.append([g if g != last else ""] + r); last = g
+    return out
+ans = {"会社名", "商品名", "カテゴリー", "産地", "保存方法", "最小ロット"}; part = dict(shelf="", lead="", cert="", msrp="", price=[], al="", comp=[])
+MUST = lambda i: "必須" if i % 3 else "任意"
+book("01_必須が左端", [("登録シート", [["必須", "項目", "記入欄", "記入例"]] + [[MUST(i), a, b if a in ans else "", EX[a]] for i, (g, a, b) in enumerate(R)])], w(noex=1, **part))
+book("02_必須任意が左端_備考", [("登録シート", [["必須／任意", "項目", "内容", "備考"]] + [[MUST(i), a, b, "確認ずみ"] for i, (g, a, b) in enumerate(R)])], w())
+book("03_チェックが左端", [("登録シート", [["✓", "項目", "内容", "備考"]] + [["☑", a, b, "確認ずみ"] for g, a, b in R])], w())
+book("04_番号と必須", [("登録シート", [["No.", "必須", "項目", "記入欄", "記入例"]] + [[i + 1, MUST(i), a, b if a in ans else "", EX[a]] for i, (g, a, b) in enumerate(R)])], w(noex=1, **part))
+book("05_弊社コメント", [("登録シート", [["項目", "貴社ご回答", "弊社コメント"]] + [[a, b, "確認ずみ"] for g, a, b in R])], w())
+book("06_確認欄", [("登録シート", [["項目", "ご記入内容", "当社確認欄"]] + [[a, b, "済"] for g, a, b in R])], w())
+book("07_記入時の注意", [("登録シート", [["項目", "記入欄", "記入時の注意点"]] + [[a, b, "正式な名前を書いてください"] for g, a, b in R])], w())
+book("08_記入要領", [("登録シート", [["記入項目", "記入内容", "記入要領"]] + [[a, b, "分かる範囲で書いてください"] for g, a, b in R])], w())
+book("09_選択肢", [("登録シート", [["項目", "回答欄", "選択肢"]] + [[a, b, "有・無" if a in ("認証", "アレルゲン") else ""] for g, a, b in R])], w())
+book("10_日本語と英語の列", [("規格書", [["項目", "日本語", "English"]] + [[a, b, JE] for (a, b), JE in zip([(a, b) for g, a, b in R if a in ("会社名", "商品名", "産地", "賞味期限", "保存方法", "最小ロット", "認証")], ["Mihon Foods Co., Ltd.", "Mihon Honey", "Japan", "18 months", "Room temperature", "120 pcs", "HACCP"])])], {"co": V["co"], "item": V["item"], "origin": "日本", "shelf": V["shelf"], "store": "常温", "moq": "120個"})
+book("11_見出しに改行", [("登録シート", [["項目", "ご記入欄\n（ここに書いてください）", "記入例\n（参考）"]] + [[a, b if a in ans else "", EX[a]] for g, a, b in R])], w(noex=1, **part))
+book("12_書き方の説明が上", [("登録シート", [["商品登録シート"], ["黄色のセルに書いてください。記入例は消さなくて大丈夫です。"], ["書き方の例", "会社名：株式会社〇〇"], [], ["項目", "記入欄", "記入例"]] + [[a, b if a in ans else "", EX[a]] for g, a, b in R])], w(noex=1, **part))
+book("13_担当と期限と添付", [("登録シート", [["No", "項目", "内容", "添付", "期限", "担当"]] + [[i + 1, a, b, "あり" if i % 4 == 0 else "", "1/20", "山田"] for i, (g, a, b) in enumerate(R)])], w())
+book("14_現状と目標", [("登録シート", [["項目", "現状", "目標", "備考"], ["輸出の売上", "0円", "500万円", "1年目"], ["取引先の数", "0社", "3社", ""]]), ("商品", [["項目", "内容"]] + [[a, b] for g, a, b in R])], w())
+book("15_記入者と日付", [("登録シート", [["質問番号", "質問", "回答", "補足", "記入者", "記入日"]] + [["Q%d" % (i + 1), a, b, "", "佐藤", "2026/12/20"] for i, (g, a, b) in enumerate(R)])], w())
+book("16_セルの中で改行", [("登録シート", [["項目", "内容", "検査方法"]] + [[a, "はちみつ（国産）\n柚子果汁" if a == "原材料名" else b, ME[a]] for g, a, b in R])], w(comp=None))
+book("17_記入例が一番左の次", [("登録シート", [["項目", "（記入例）", "貴社記入欄", "備考"]] + [[a, EX[a], b if a in ans else "", ""] for g, a, b in R])], w(noex=1, **part))
+book("18_見本というシート", [("商品情報", [["項目", "内容", "備考"]] + [[a, b, ""] for g, a, b in R]), ("見本", [["品名", "数量", "送り先"], ["はちみつ 200g", "3個", "台湾"], ["柚子ジャム 100g", "2個", "香港"]])], w())
+book("19_項目が2段", [("登録シート", [["大項目", "中項目", "小項目", "内容", "備考"]] + [[g, "基本", a, b, "書類で確認"] for g, a, b in R])], w())
+book("20_記入欄が2列", [("登録シート", [["項目", "記入欄1", "記入欄2", "記入例"]] + [[a, b if a in ans else "", "", EX[a]] for g, a, b in R])], w(noex=1, **part))
+book("21_ステータス", [("登録シート", [["項目", "内容", "ステータス", "更新日"]] + [[a, b, "確認済み", "2026/12/20"] for g, a, b in R])], w())
+book("22_重要度と理由", [("登録シート", [["項目", "重要度", "内容", "理由"]] + [[a, "高", b, "規制の確認に使う"] for g, a, b in R])], w())
+book("23_例が右端で空欄が多い", [("登録シート", [["", "", "項目", "", "内容", "", "例"]] + [["", "", a, "", b if a in ans else "", "", EX[a]] for g, a, b in R])], w(noex=1, **part))
+book("24_項目が英語と日本語で1セル", [("規格書", [["項目 / Item", "内容 / Details", "備考 / Remarks"]] + [[a + " / " + {"会社名": "Company", "商品名": "Product", "産地": "Origin", "賞味期限": "Shelf life", "保存方法": "Storage", "最小ロット": "MOQ"}.get(a, "Other"), b, "確認ずみ"] for g, a, b in R])], w(comp=None, al=None, price=None, cat=None))
+book("25_提出書類の一覧", [("商品", [["項目", "内容"]] + [[a, b] for g, a, b in R]), ("書類", [["提出書類", "要否", "提出期限", "備考"], ["成分の分析証明", "要", "1/20", ""], ["原産地証明書", "要", "1/31", ""], ["輸出許可書", "否", "", ""]])], w())
+
+EXP = {"会社名": "正式な会社名", "代表者": "代表者の氏名", "商品名": "包装に書いてある名前", "カテゴリー": "食品・化粧品など", "産地": "最後に加工した国", "原材料名": "多い順に全部", "アレルゲン": "特定原材料の有無", "賞味期限": "未開封での期間", "保存方法": "常温・冷蔵・冷凍", "希望小売価格": "税抜の価格", "卸価格": "1個あたり", "最小ロット": "1回の注文の最小の数", "リードタイム": "注文から出荷まで", "認証": "取っている物を全部"}
+book("26_内容は説明_記入欄", [("登録シート", [["項目", "内容", "記入欄", "備考"]] + [[a, EXP[a], b, ""] for g, a, b in R])], w())
+book("27_項目と質問と回答", [("ヒアリング", [["項目", "質問", "回答", "備考"]] + [[a, EXP[a] + "を教えてください", b, "確認ずみ"] for g, a, b in R])], w())
+book("28_変更前と変更後", [("規格書", [["項目", "変更前", "変更後"]] + [[a, {"賞味期限": "12か月", "最小ロット": "60個", "卸価格": "¥650"}.get(a, b), b] for g, a, b in R])], w())
+book("29_知らない見出しの列", [("登録シート", [["項目", "内容", "証明書の有無"]] + [[a, b, "あり" if i % 2 else "無し"] for i, (g, a, b) in enumerate(R)])], w())
+book("30_リンクの列", [("登録シート", [["項目", "内容", "関連リンク"]] + [[a, b, "https://example.com/%d" % i if i % 3 == 0 else ""] for i, (g, a, b) in enumerate(R)])], w())
+book("31_必須と区分", [("登録シート", [["必須", "区分", "項目", "内容", "備考"]] + [[MUST(i)] + r + ["確認ずみ"] for i, r in enumerate(grp(R))])], w())
+book("32_チェックがTRUE", [("登録シート", [["確認", "項目", "内容", "備考"]] + [[i % 2 == 0, a, b, ""] for i, (g, a, b) in enumerate(R)])], w())
+book("33_必須の見出しが空", [("登録シート", [["", "項目", "内容", "備考"]] + [["必須" if i % 3 == 0 else "", a, b, "確認ずみ"] for i, (g, a, b) in enumerate(R)])], w())
+docm("34_必須が左端", [["必須", "項目", "内容", "備考"]] + [[MUST(i), a, b, "確認ずみ"] for i, (g, a, b) in enumerate(R)], [], w())
+docm("35_内容は説明_記入欄", [["項目", "内容", "記入欄"]] + [[a, EXP[a], b] for g, a, b in R], [], w())
+book("36_番号と必須と大小", [("登録シート", [["No", "必須", "大項目", "小項目", "回答", "備考"]] + [[i + 1, MUST(i)] + r + ["確認ずみ"] for i, r in enumerate(grp(R))])], w())
+book("37_詳細項目", [("登録シート", [["項目", "詳細項目", "内容", "確認方法"]] + [r + ["書類で確認"] for r in grp(R)])], w())
+book("38_知らない見出しだけに文字", [("登録シート", [["項目", "内容", "弊社からのお願い"]] + [[a, b if a in ans else "", "正式な書類のとおりに書いてください"] for g, a, b in R])], w(**part))
+docm("39_知らない見出しだけに文字", [["項目", "内容", "弊社からのお願い"]] + [[a, b if a in ans else "", "正式な書類のとおりに書いてください"] for g, a, b in R], [], w(**part))
+book("40_前回の回答", [("登録シート", [["項目", "前回回答", "今回回答"]] + [[a, {"賞味期限": "12か月", "最小ロット": "60個", "卸価格": "¥650"}.get(a, ""), b] for g, a, b in R])], w())
+E2 = {"会社名": "Mihon Foods Co., Ltd.", "商品名": "Mihon Honey", "産地": "Japan", "原材料名": "Honey (Japan), yuzu juice", "アレルゲン": "None", "賞味期限": "18 months", "保存方法": "Room temperature", "最小ロット": "120 pcs", "リードタイム": "3 weeks", "認証": "HACCP"}
+JW = {"co": V["co"], "item": V["item"], "origin": "日本", "shelf": V["shelf"], "store": "常温", "moq": "120個", "lead": V["lead"], "cert": "HACCP", "coEn": "Mihon Foods Co., Ltd.", "itemEn": "Mihon Honey"}
+bi = lambda h, tail=(): [h] + [[a, b, E2.get(a, "")] + list(tail) for g, a, b in R]
+book("k01_記入欄の日本語と英語", [("登録シート", bi(["項目", "ご記入欄（日本語）", "ご記入欄（英語）"]))], JW)
+book("k02_日本語と英語と備考", [("登録シート", bi(["項目", "日本語", "英語", "備考"], ["確認ずみ"]))], JW)
+book("k03_内容の和文と英文", [("登録シート", bi(["項目", "内容（和文）", "内容（英文）", "備考"], ["確認ずみ"]))], JW)
+book("k04_和文と英文", [("登録シート", bi(["項目", "和文", "英文"]))], JW)
+book("k05_内容と内容の英語", [("登録シート", bi(["項目", "内容", "内容（英語）", "記入例"], ["株式会社〇〇"]))], JW)
+book("k06_見出しが2段", [("登録シート", [["項目", "ご記入欄", "", "備考"], ["", "日本語", "英語", ""]] + [[a, b, E2.get(a, ""), "確認ずみ"] for g, a, b in R])], JW, {"登録シート": ["B1:C1", "A1:A2", "D1:D2"]})
+book("m01_番号が見出しの中", [("登録シート", [["項目", "記入欄", "記入例"]] + [["%d. %s" % (i + 1, a), b if a in ans else "", EX[a]] for i, (g, a, b) in enumerate(R)])], w(noex=1, **part))
+book("m02_丸数字", [("登録シート", [["項目", "内容", "備考"]] + [["①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭"[i] + a, b, "確認ずみ"] for i, (g, a, b) in enumerate(R)])], w())
+book("m03_必須の印", [("登録シート", [["項目", "内容", "備考"]] + [[a + ["（必須）", "【必須】", " *", "※"][i % 4], b, "確認ずみ"] for i, (g, a, b) in enumerate(R)])], w())
+book("m04_先頭の印", [("登録シート", [["項目", "内容", "備考"]] + [[["★", "■", "・", "※"][i % 4] + a, b, "確認ずみ"] for i, (g, a, b) in enumerate(R)])], w())
+book("m05_見出しの後ろの説明", [("登録シート", [["項目", "内容", "備考"]] + [[a + "\n（" + EXP[a] + "）", b, "確認ずみ"] for g, a, b in R])], w(price=[["卸価格 （1個あたり）", "¥700"]]))
+book("m06_コロン付き", [("登録シート", [["項目", "内容", "備考"]] + [[a + "：", b, "確認ずみ"] for g, a, b in R])], w())
+docm("m07_番号が見出しの中", [["項目", "記入欄", "記入例"]] + [["%d. %s" % (i + 1, a), b if a in ans else "", EX[a]] for i, (g, a, b) in enumerate(R)], [], w(noex=1, **part))
+docm("m08_必須の印", [["項目", "内容", "備考"]] + [[a + ["（必須）", "【必須】", " *", "※"][i % 4], b, "確認ずみ"] for i, (g, a, b) in enumerate(R)], [], w())
+book("s01_サイズの列", [("商品", [["項目", "内容"]] + [[a, b] for g, a, b in R]), ("荷姿", [["項目", "内容", "サイズ", "重量", "入数"], ["個装", "紙箱", "60×60×90mm", "320g", "1個"], ["外箱", "ダンボール", "400×300×200mm", "8.2kg", "24個"]])], w())
+CB = {"カテゴリー": "☑食品　□化粧品　□日用品", "アレルゲン": "□あり　☑なし", "保存方法": "☑常温　□冷蔵　□冷凍", "認証": "☑HACCP　□ISO22000　□有機JAS"}
+UN = {"賞味期限": ("賞味期限（か月）", 18), "最小ロット": ("最小ロット（個）", 120), "リードタイム": ("リードタイム（週間）", 3), "希望小売価格": ("希望小売価格（円）", 1200), "卸価格": ("卸価格（円）", 700)}
+UW = dict(shelf="18か月", moq="120個", lead="3週間", msrp="1200円", price=[["卸価格（円）", "700円"]])
+book("o01_チェックの答え", [("登録シート", [["項目", "内容", "備考"]] + [[a, CB.get(a, b), ""] for g, a, b in R])], w())
+book("o02_チェックの答え_2列", [("登録シート", [["項目", "内容"]] + [[a, CB.get(a, b)] for g, a, b in R])], w())
+docm("o03_チェックの答え", [["項目", "内容", "備考"]] + [[a, CB.get(a, b).replace("☑", "■"), ""] for g, a, b in R], [], w())
+book("p01_見出しに単位", [("登録シート", [["項目", "内容", "備考"]] + [[UN[a][0], UN[a][1], ""] if a in UN else [a, b, ""] for g, a, b in R])], w(**UW))
+book("p02_見出しに単位_2列", [("登録シート", [["項目", "内容"]] + [[UN[a][0], UN[a][1]] if a in UN else [a, b] for g, a, b in R])], w(**UW))
+book("p03_単位の列", [("登録シート", [["項目", "内容", "単位", "備考"]] + [[a, UN[a][1], UN[a][0].split("（")[1][:-1], ""] if a in UN else [a, b, "", ""] for g, a, b in R])], w(**dict(UW, price=[["卸価格", "700円"]])))
+
+NG4 = {"カテゴリー": "□食品　□化粧品　□日用品", "アレルゲン": "□あり　□なし", "保存方法": "□常温　□冷蔵　□冷凍", "認証": "□HACCP　□ISO22000　□有機JAS"}
+NW = dict(cat=None, al="", store="", cert="", comp=None)
+book("o04_選んでいない", [("登録シート", [["項目", "内容", "備考"]] + [[a, NG4.get(a, b), ""] for g, a, b in R])], w(**NW))
+book("o05_選んでいない_2列", [("登録シート", [["項目", "内容"]] + [[a, NG4.get(a, b)] for g, a, b in R])], w(**NW))
+docm("o06_選んでいない", [["項目", "内容", "備考"]] + [[a, NG4.get(a, b), ""] for g, a, b in R], [], w(**NW))
+docm("o07_選んでいない_2列", [["項目", "内容"]] + [[a, NG4.get(a, b)] for g, a, b in R], [], w(**NW))
+CP2 = {"カテゴリー": "（○）食品　（　）化粧品", "アレルゲン": "（　）あり　（○）なし", "保存方法": "（○）常温　（　）冷蔵　（　）冷凍", "認証": "（○）HACCP　（　）その他（　　　　）"}
+book("o08_丸を付ける欄", [("登録シート", [["項目", "内容", "備考"]] + [[a, CP2.get(a, b), ""] for g, a, b in R])], w(comp=None))
+CP3 = {"アレルゲン": "○あり　●なし", "保存方法": "●常温　○冷蔵　○冷凍", "認証": "●HACCP　○その他"}
+book("o09_黒丸と白丸", [("登録シート", [["No.", "項目", "内容", "記入例"]] + [[i + 1, a, CP3.get(a, b), EX[a]] for i, (g, a, b) in enumerate(R)])], w(comp=None))
+CP4 = {"保存方法": "☑常温\n□冷蔵\n□冷凍", "認証": "☑HACCP\n☑ISO22000\n□その他（　　　）", "アレルゲン": "□あり（　　　　　）\n☑なし"}
+book("o10_チェックが縦に並ぶ", [("登録シート", [["項目", "内容", "備考"]] + [[a, CP4.get(a, b), "確認ずみ"] for g, a, b in R])], w(cert="HACCP、ISO22000", comp=None))
+docm("o11_チェックが縦に並ぶ", [["項目", "内容", "備考"]] + [[a, CP4.get(a, b), "確認ずみ"] for g, a, b in R], [], w(cert="HACCP、ISO22000", comp=None))
+book("p04_税抜の単位", [("登録シート", [["項目", "内容"]] + [["希望小売価格（税抜・円）", 1200] if a == "希望小売価格" else ["保存温度（℃）", 25] if a == "保存方法" else [a, b] for g, a, b in R])], w(msrp="1200円", store=None))
+book("p05_横に並ぶ価格", [("登録シート", [["項目", "内容"]] + [[a, b] for g, a, b in R if a != "卸価格"]), ("価格", [["数量（個）", 100, 500, 1000], ["単価（円）", 800, 700, 650]])], w(price=None))
+finish()
 # ───── n・f：くじで作る
 def save(n, sheets, kind):
     if kind == "xlsx":
@@ -320,20 +414,27 @@ def many():
     EX = {"co": "株式会社〇〇", "coEn": "Example Trading Inc.", "item": "みかんジャム", "itemEn": "Orange Jam", "cat": "飲料", "comp": "みかん、砂糖", "al": "そば・落花生", "shelf": "製造日より6か月", "store": "冷凍（-18℃）", "moq": "999箱", "lead": "受注から99日", "cert": "有機JAS", "msrp": "¥9,999", "price": "¥8,888", "origin": "愛媛県"}
     SIDE = {"検査方法": ["目で見る", "書類で確認", "ELISA法", "保存試験"], "根拠": ["配合表", "見積書", "登記の名前"], "担当者": ["山田", "佐藤", "鈴木"], "備考": ["", "確認ずみ", "年1回みなおす"], "頻度": ["年1回", "毎回", "ロットごと"], "優先度": ["高", "中", "低"], "必須": ["必須", "任意"], "確認日": ["2026/12/01", "2026/12/20"], "記入方法": ["分かる範囲で書いてください", "正式な名前を書いてください"], "メモ": ["", "社内で確認した"]}
     LAB = ["項目", "項目名", "確認事項", "質問", "質問事項", "記入項目", "検査項目"]; VAL = ["内容", "回答", "ご回答", "記入欄", "ご記入欄", "規格", "値", "記載内容"]; GRP = {"co": "会社", "coEn": "会社"}; TRADE = ("msrp", "price", "moq", "lead", "cert")
-    start("f")
-    for n in range(300):
-        v = base(r); kv = kvs(r, v, 0.85); L, A = r.choice(LAB), r.choice(VAL); cols = ["L", "V"]; ex = r.random() < 0.45; blank = r.random() < (0.8 if ex else 0.3)
-        side = r.sample(list(SIDE), r.choice([0, 1, 1, 2]) if ex else r.choice([1, 1, 1, 2]))
+    # 2組め（h）：左端の必須・チェックの列、見たことの無い見出しの列、「内容（説明）｜記入欄」、日本語と英語が1つのセルにある見出し
+    SIDE2 = {"証明書の有無": ["証明書あり", "証明書なし"], "関連リンク": ["", "https://example.com/a"], "弊社からのお願い": ["正式な名前でお願いします"], "選択肢": ["有・無", ""], "弊社コメント": ["", "見ました"], "確認欄": ["済"], "ステータス": ["確認済み", "対応中"], "前回回答": ["まえの値A", "まえの値B"], "変更点": ["", "まえの値と同じ"], "必要書類": ["書類の写し"], "理由": ["規制の確認に使う"], "提出方法": ["", "書類の写しを添付"], "検査方法": SIDE["検査方法"], "備考": SIDE["備考"]}
+    PRE = {"必須": ["必須", "任意", ""], "必須／任意": ["必須", "任意"], "✓": ["☑", "☐"], "確認": ["○", "", "済"], "重要度": ["高", "中", "低"], "対象": ["○", "－"]}
+    EN = {"項目": "Item", "項目名": "Item", "確認事項": "Item", "質問": "Question", "質問事項": "Question", "記入項目": "Item", "検査項目": "Item", "内容": "Details", "回答": "Answer", "ご回答": "Answer", "記入欄": "Your answer", "ご記入欄": "Your answer", "値": "Value", "記載内容": "Details", "備考": "Remarks"}
+    def forms(tag, more):
+     side0 = SIDE2 if more else SIDE; start(tag)
+     for n in range(300):
+        v = base(r); kv = kvs(r, v, 0.85); L, A = r.choice(LAB), r.choice(VAL if not more else [x for x in VAL if x != "規格"]); cols = ["L", "V"]; ex = r.random() < 0.45; blank = r.random() < (0.8 if ex else 0.3); hint = more and A in ("回答", "ご回答", "記入欄", "ご記入欄") and r.random() < 0.4; eng = more and r.random() < 0.25
+        side = r.sample(list(side0), r.choice([0, 1, 1, 2]) if ex else r.choice([1, 1, 1, 2]))
         if ex: cols.insert(r.choice([1, 2, 2]), "X")
         for s in side: cols.insert(len(cols) if r.random() < 0.8 else 1, s)
+        if hint: cols.insert(cols.index("L") + 1, "H")
         if r.random() < 0.3: cols.insert(0, "N")
         if r.random() < 0.3: cols.insert(1 if cols[0] == "N" else 0, "G")
-        name = {"L": L, "V": A, "X": r.choice(["記入例", "例", "回答例", "ご記入例"]), "N": r.choice(["No.", "番号", "#"]), "G": r.choice(["区分", "分類", "大項目"])}; miss = {k for k, a, b in kv if k not in ("co", "item") and blank and r.random() < 0.35}
-        grp = lambda k: "会社" if k in ("co", "coEn") else "取引" if k in TRADE else "商品"; mg = r.random() < 0.6; last = None; rows = [[name.get(c, c) for c in cols]]; sep = r.choice(["", "", "", "row", "title", "titles"])
+        if more and r.random() < 0.6: cols.insert(r.choice([0, 0, cols.index("L")]), "P")
+        pk = r.choice(list(PRE)) if more else ""; name = {"L": L, "V": A, "P": pk, "H": "内容", "X": r.choice(["記入例", "例", "回答例", "ご記入例"]), "N": r.choice(["No.", "番号", "#"]), "G": r.choice(["区分", "分類", "大項目"])}; miss = {k for k, a, b in kv if k not in ("co", "item") and blank and r.random() < 0.35}
+        grp = lambda k: "会社" if k in ("co", "coEn") else "取引" if k in TRADE else "商品"; mg = r.random() < 0.6; last = None; rows = [[(lambda x: x + r.choice([" / ", "\n", "／"]) + EN[x] if eng and x in EN else x)(name.get(c, c)) for c in cols]]; sep = r.choice(["", "", "", "row", "title", "titles"])
         for i, (k, a, b) in enumerate(kv):
             g = grp(k)
             if sep and g != last and (last is not None or sep == "titles"): rows += [[]] if sep == "row" else [["■" + g + "について"]] if sep == "title" else [["【" + g + "】"]]
-            rows.append([a if c == "L" else ("" if k in miss else b) if c == "V" else (r.choice(["", "例：", "例）"]) if n % 3 == 0 else "") + EX[k] if c == "X" else i + 1 if c == "N" else ("" if mg and g == last and not sep else g) if c == "G" else r.choice(SIDE[c]) for c in cols]); last = g
+            rows.append([a if c == "L" else ("" if k in miss else b) if c == "V" else (r.choice(["", "例：", "例）"]) if n % 3 == 0 else "") + EX[k] if c == "X" else i + 1 if c == "N" else ("" if mg and g == last and not sep else g) if c == "G" else r.choice(PRE[pk]) if c == "P" else a + "を書いてください" if c == "H" else r.choice(side0[c]) for c in cols]); last = g
         T = tables(r); ks = [k for k in ("配合", "栄養成分", "荷姿", "数量別の単価", "検査結果", "日程", "連絡先", "材質") if r.random() < 0.13]; sheets = [("登録シート", rows)]
         if r.random() < 0.3: rows.insert(0, []); rows.insert(0, ["商品の登録シート"])
         for k in ks:
@@ -342,6 +443,7 @@ def many():
         kind = r.choice(["xlsx", "xlsx", "xlsx", "xlsx", "csv", "docx"]); have = {k for k, a, b in kv}
         w = {k: ("" if k in miss or k not in have else v[k]) for k in ("co", "item", "shelf", "store", "moq", "lead", "cert", "msrp", "origin", "coEn", "itemEn")}
         w["_al"] = "" if "al" in miss or "al" not in have else v["al"]; w["_price"] = "" if "price" in miss or "price" not in have else v["price"]; w["_comp"] = "" if "comp" in miss or "comp" not in have else v["comp"]; w["_tab"] = ks; w["_head"] = "｜".join(rows[0] if len(rows[0]) > 1 else rows[2]); w["_sep"] = sep; w["_miss"] = sorted(miss); w["_cat"] = v["cat"]
-        W[save("f%03d" % n, sheets, kind)] = w
-    finish()
+        W[save(tag + "%03d" % n, sheets, kind)] = w
+     finish()
+    forms("f", 0); r = random.Random(7); forms("h", 1)
 many()

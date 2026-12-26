@@ -785,10 +785,16 @@
      見出しで記入表と分かる表だけを直す。「項目｜内容｜備考」の形は、値を拾う所では元の決まりのまま（std）。商品の一覧には触らない */
   var BLANK = "（未記入）", EXV = /^(?:[（(【［\[]\s*(?:(?:記入|回答|記載|入力)の?)?例\s*[）)】］\]]|(?:(?:記入|回答|記載|入力)の?)?例\s*[）)：:．]|(?:ex|e\.g)\s*[.:：)）])/i, FTX = new Map();
   var F_NO = /^(?:no\.?|(?:質問|設問|項目|整理)?番号|項番|#|q|問|順番?)$/, F_NUM = /^(?:[（(]?(?:q\.?|問)?\d{1,3}(?:[-－.．]\d{1,3})*[)）.．]?|[①-⑳㉑-㊿])$/i, F_GRP = /^(?:区分|分類|種別|[大中](?:項目|分類|区分)|グループ|カテゴリー?|セクション|section|category|group)$/;
-  var F_LAB = /^(?:(?:(?:小|細|入力|記入|登録|必要|確認|検査|品質|試験|規格|管理|評価|測定|分析|質問|回答|ヒアリング|基本|調査)の?)?項目(?:名|名称)?|ご?(?:確認|質問|記入|登録|必要|ヒアリング|伺い)事項|ご?質問(?:内容)?|設問(?:内容)?|小分類|items?|fields?|questions?)$/;
+  var F_LAB = /^(?:(?:(?:小|細|詳細|入力|記入|登録|必要|確認|検査|品質|試験|規格|管理|評価|測定|分析|質問|回答|ヒアリング|基本|調査)の?)?項目(?:名|名称)?|ご?(?:確認|質問|記入|登録|必要|ヒアリング|伺い)事項|ご?質問(?:内容)?|設問(?:内容)?|小分類|items?|fields?|questions?)$/;
   var F_EX = /^(?:(?:(?:ご?(?:記入|回答|記載|入力|登録)|お?答え|書き方)の?)?例|例文|例示|(?:記入|回答|記載|入力)(?:見本|サンプル|イメージ)|examples?|(?:sample|example)(?:answers?|entry|entries|input)|(?:answer|entry|input)(?:sample|example)s?)$/;
-  var F_SIDE = /^(?:備考欄|メモ欄|補足(?:説明|事項)|注意点|注釈|(?:(?:検査|試験|測定|分析|確認|評価|判定|管理|検証)の?)?(?:方法|手法|機関|頻度|根拠)|(?:検査|試験|測定|分析|確認)条件|(?:検査|試験|測定|分析|確認|評価|記入|入力|更新|作成|回答)(?:者|日|日付|担当者?|部署)|担当(?:者|部署)?|合否|判定|(?:回答|提出|対応)?期[限日]|締め?切り?|優先度|重要度|根拠資料|出典|出所|添付(?:資料|書類|ファイル)?|別紙|資料(?:名)?|書類(?:名)?|参照(?:先|資料)?|参考(?:資料|情報)?|(?:記入|入力|回答|記載|登録)の?(?:方法|要領|仕方|しかた|ルール|注意(?:点|事項)?|ポイント)|書き方|必須|任意|入力必須|要否|ステータス|状況|状態|(?:test|testing|inspection|analysis)?methods?|source|references?|frequency|basis|status|required|instructions?|hints?)$/;
-  var F_HINT = /^(?:説明|解説|description)$/, F_SOFT = /^(?:方法|状況|状態|判定|頻度|status|methods?)$/, F_TWIN = /^(?:items?|fields?|english|eng?|name|英語|英文|英語表記|英語名|英文名|英語項目|英訳|英文表記)$/, F_VAL = /^(?:内容|値|詳細|記載内容|データ|(?:ご|お)?(?:回答|記入|入力|答え)(?:内容|欄|値)?|登録内容|value|contents?|details?|(?:your)?answers?|response)$/;
+  var F_SIDE = /^(?:備考欄|メモ欄|補足(?:説明|事項)?|注意(?:点|事項)?|留意(?:点|事項)|注釈|コメント(?:欄)?|所[見感]|(?:記入|回答|確認)?理由|目的|選択肢|選択項目|(?:入力|記入|回答)?(?:形式|書式)|文字数(?:制限)?|桁数|(?:弊社|当社|自社|社内|事務局|商社)の?(?:(?:確認|使用|記入|記載|チェック|管理|処理|コメント|メモ|備考|所見|判定)(?:欄|用)?|欄)|確認(?:欄|結果|状況|済み?)?|チェック(?:欄)?|対応状況|(?:(?:検査|試験|測定|分析|確認|評価|判定|管理|検証)の?)?(?:方法|手法|機関|頻度|根拠)|(?:検査|試験|測定|分析)法|(?:検査|試験|測定|分析|確認)条件|(?:変更|改[訂定]|修正|更新)前(?:の?(?:内容|値))?|旧(?:内容|値|仕様|規格|版)?|前回(?:の?(?:内容|値|回答))?|(?:検査|試験|測定|分析|確認|評価|記入|入力|更新|作成|回答)(?:者|日|日付|担当者?|部署)|担当(?:者|部署)?|合否|判定|(?:回答|提出|対応)?期[限日]|締め?切り?|優先度|重要度|根拠資料|出典|出所|添付(?:資料|書類|ファイル)?|別紙|資料(?:名)?|書類(?:名)?|参照(?:先|資料)?|参考(?:資料|情報)?|ご?(?:記入|入力|回答|記載|登録)(?:時|上|の際|する際|にあたって)?の?(?:方法|要領|仕方|しかた|ルール|注意(?:点|事項)?|留意(?:点|事項)|ポイント|目安|ヒント|ガイド|説明|条件)|書き方|必須|任意|入力必須|要否|ステータス|状況|状態|(?:test|testing|inspection|analysis)?methods?|source|references?|frequency|basis|status|required|instructions?|hints?|comments?|reasons?|purpose|options?|choices?|format)$/;
+  var F_HINT = /^(?:説明|解説|description)$/, F_SOFT = /^(?:方法|状況|状態|判定|頻度|(?:確認|対応)(?:結果|状況|欄)|コメント|所見|形式|目的|理由|注意(?:点|事項)|status|methods?|comments?)$/, F_TWIN = /^(?:items?|fields?|english|eng?|name|英語|英文|英語表記|英語名|英文名|英語項目|英訳|英文表記)$/, F_ANS = /^(?:(?:(?:貴社|御社|お客様|各社|メーカー|製造者|生産者|サプライヤー?|仕入先|事業者)(?:様|さま)?の?)?(?:ご|お)?(?:回答|記入|入力|答え)(?:内容|欄|値)?|(?:your)?answers?|response)\d{0,2}$/;
+  /* 答えの列とはっきり分かる見出し。これがある表では、ほかの分からない見出しの列は、答えではない列とみる（金額・数量の列は、答えのうちに数える） */
+  var F_VAL = /^(?:内容|値|詳細|記載内容|データ|登録内容|(?:変更|改[訂定]|修正|更新)後(?:の?(?:内容|値))?|value|contents?|details?)\d{0,2}$/, F_KEEP = /価格|金額|単価|料金|費用|数量|個数|円|¥|price|amount|qty|quantity|cost/i;
+  /* 「項目」より左にある、必須・チェックなどの列（F_PRE）と、そこに入る言葉（PRE_V） */
+  var F_PRE = /^(?:必須|任意|(?:入力|記入|回答)必須|必須[・\/]?任意|要否|必要性?|優先度|重要度|チェック(?:欄)?|確認(?:欄)?|対象|該当|状況|状態|ステータス|済|check|required|status|priority|[✓✔☑☐□■○◯●レ])$/;
+  var PRE_V = /^(?:必須|任意|必要|不要|要|否|必|任|済み?|未済?|対象|該当|確認済み?|高|中|低|[a-cs]|[○◯●◎△×✕✓✔☑☐□■レ★☆※◇◆－ー―-]|はい|いいえ|yes|no|y|n|ok|ng|true|false|required|optional)$/i;
+  var EN_H = /英語|英文|英訳|english/i, JA_H = /日本語|和文|japanese/i;
   var F_ANY = /項目|事項|質問|設問|小分類|例|見本|サンプル|イメージ|items?|fields?|question|example|sample/i;
   /* 会社・価格・取引などの行（FORM_K）と、成分・栄養・品質・仕様の行（COMP_K） */
   var FORM_K = /^(?:会社|社名|企業|法人|屋号|代表|所在地|住所|本社|電話|tel|fax|メール|e-?mail|url|ホームページ|web|設立|創業|資本金|従業員|社員|事業|業種|担当|部署|販売|輸出|海外|受賞|メディア|実績|商標|特許|oem|在庫|生産(?!国|地)|年間|月産|支払|決済|取引|インコ|納期|出荷|リードタイム|仕出|積地|船積|最[小低大]|moq|ロット|発注|商品|製品名|品名|品番|型番|jan|hs|カテゴリ|分類|用途|ターゲット|希望|進出|強み|特[徴長]|競合|目標|サンプル|製造者|製造元|製造所|company|product|contact|address|phone|website|lead ?time|payment|incoterm)/i;
@@ -802,8 +808,72 @@
   var COL_W = /^(?:配合(?:率|量|比|割合)|含有(?:率|量)|割合|比率|分量|原産国|原産地|産地|産国|目的|配合目的|用途|役割|備考|内容|区分|規格|単位|数量|重量|inci名?|cas(?:no|番号)?|e番号|機能)$/i;
   /* 答えの無い欄と、「原材料名｜配合率｜原産国」のような見出しの行（原材料＝配合率ではない）は、組にしない */
   function filled(P) { return on("form") && Array.isArray(P) ? P.filter(function (p) { return !Array.isArray(p) || !(unset(p[1], String(p[0])) || (p[2] === "comp" && COL_W.test(nk(p[1])))); }) : P; }
-  var labOf = memo(function (v) { var s = tidy(v).replace(/^[※▼▽◆◇●○■□★☆・*＊]+\s*(?=\S)/, ""), z = s.replace(/[（(\[［【][^（）()\[\]［］【】]*[）)\]］】]/g, "").trim(); return W.v54upldLab(z || s); });
-  function named(h) { h = tidy(h); return !!h && ((h.length <= 24 && (isLabel(h) || known(h) || FORM_K.test(h) || COMP_K.test(h))) || (h.length <= 80 && /[?？]$|(?:ですか|ますか|ください|下さい|について|の有無)[。．]?$/.test(h))); }
+  var labOf = memo(function (v) { var s = tidy(v).replace(/^[※▼▽◆◇●○■□★☆・*＊]+\s*(?=\S)/, "").replace(/^([^A-Za-z]*[ぁ-んァ-ヶ一-龠々][^A-Za-z]*?)(?:\s*[\/／・|｜\s]\s*[（(]?(?=[A-Za-z])|(?=[A-Za-z]{3}))[A-Za-z .,'’&-]*[）)]?$/, "$1").replace(/^[A-Za-z][A-Za-z .,'’&-]*\s*[\/／・|｜\s]\s*([^A-Za-z]*[ぁ-んァ-ヶ一-龠々][^A-Za-z]*)$/, "$1"), z = s.replace(/[（(\[［【][^（）()\[\]［］【】]*[）)\]］】]/g, "").trim(); return W.v54upldLab(z || s); });
+  /* 「1. 会社名」「⑦アレルゲン」「★商品名」「産地（必須）」「賞味期限：」の、番号・印を外した見出し（「色調 L*」のように、記号が名前の一部の物は外さない） */
+  var bare = memo(function (v) {
+    var s = tidy(v), z = s.replace(/^(?:[（(\[【]?\s*(?:q\.?|問|no\.?)?\s*\d{1,3}(?:[-－.．]\d{1,3})*\s*(?:[)）\]】.．、:：]\s*|\s(?=[ぁ-んァ-ヶ一-龠々])(?![日年月週個本枚大種回人度]))|[①-⑳㉑-㊿❶-❿]\s*|[★☆■□●○◎◆◇▼▽▲△▶►・※*＊✓✔☑◯•]+\s*)+/i, "").replace(/\s*[：:]+$/, ""), i;
+    for (i = 0; i < 2; i++) z = z.replace(/\s*[（(【\[]\s*(?:必須|任意|要記入|必ず記入|必要|[*＊※])\s*[）)】\]]$/, "").replace(/([ぁ-んァ-ヶー一-龠々）)\]】])\s*[*＊※]+$/, "$1");
+    z = z.trim();
+    return z.length > 1 ? z : s;
+  });
+  function named(h) { h = bare(h); return !!h && ((h.length <= 24 && (isLabel(h) || known(h) || FORM_K.test(h) || COMP_K.test(h))) || (h.length <= 80 && /[?？]$|(?:ですか|ますか|ください|下さい|について|の有無)[。．]?$/.test(h))); }
+  /* 表の行の頭にある見出しから、番号・印を外す（知っている見出しが2つ以上あり、番号・印の付いた行の半分以上の時だけ。「1 充填・2 検査・3 梱包」のような手順の表は、そのまま） */
+  function noMark(g) {
+    var A = [], n = 0, G;
+    if (!Array.isArray(g)) return g;
+    g.forEach(function (r, i) {
+      var j = Array.isArray(r) ? r.findIndex(function (v) { return tidy(v); }) : -1, z;
+      if (j < 0 || typeof r[j] !== "string" || r[j].length > 40 || !r.slice(j + 1).some(tidy) || (z = bare(r[j])) === tidy(r[j])) return;
+      n++;
+      if (known(z)) A.push([i, j, z]);
+    });
+    if (A.length < 2 || A.length * 2 < n) return g;
+    G = g.slice();
+    A.forEach(function (a) { G[a[0]] = Array.from(G[a[0]], function (v, q) { return q === a[1] ? a[2] : v; }); });
+    return G;
+  }
+  /* 「☑常温　□冷蔵　□冷凍」「■有　□無」「（○）あり（　）なし」：選んだ物だけの文にする。1つも選んでいなければ ""。選ぶ欄ではない時は null（空の箱が無い物・箱の前に文がある物） */
+  var BOX = /[□☐◻●]|[（(\[［][\s　]*[）)\]］]/;
+  function ticks(v) {
+    if (typeof v !== "string" || v.length > 300) return null;
+    var P = v.replace(/(^|[\s　])[（(\[［][\s　]*[○◯●✓✔レxXｘ][\s　]*[）)\]］]/g, "$1☑").replace(/(^|[\s　])[（(\[［][\s　]*[）)\]］]/g, "$1□"), on1 = [], off = 0, i, t;
+    if (P.indexOf("●") >= 0) P = P.replace(/[○◯]/g, "□");
+    if (!/[□☐◻]/.test(P)) return null;
+    P = P.split(/([☑✅☒✔✓■●◉⦿◼□☐◻])/);
+    if (tidy(P[0])) return null;
+    for (i = 1; i < P.length; i += 2) {
+      t = tidy(P[i + 1]).replace(/^[・、,\/／:：\s]+|[・、,\/／\s]+$/g, "");
+      if (!t || t.length > 40) return null;
+      if (/[□☐◻]/.test(P[i])) off++; else on1.push(t);
+    }
+    return on1.length + off > 1 ? on1.join("、") : null;
+  }
+  var UNITS = /^(?:[かカヵヶケ]?月|日|年|週間?|[日年]間|営業日|時間|個|本|枚|箱|缶|袋|瓶|台|着|足|組|点|円|ケース|カートン|パレット|セット|ロット|cs|ctn|pcs|kg|g|mg|t|ml|l|cl|mm|cm|m|%|％|℃|度|kcal|cbm|m3|㎥|usd|jpy|eur)$/i, NUMS = /^[\d][\d,，.]*(?:\s*[×xX✕*~～〜]\s*[\d][\d,，.]*){0,2}$/;
+  /* 「賞味期限（か月）｜18」の単位 */
+  function unitOf(h) {
+    var m = tidy(h).match(/[（(\[［]([^（()）\[\]［］]{1,14})[）)\]］]\s*[：:]?$/), P = m ? m[1].split(/[・、,\/／\s]+/).filter(function (x) { return x && !/^税[抜込別]き?$/.test(x); }) : [];
+    return P.length === 1 && UNITS.test(P[0]) ? P[0] : "";
+  }
+  /* 知っている見出しの行の答え：選ぶ欄は選んだ物だけに、数字だけの答えには見出しの単位を付ける（gone＝選んでいない欄の文を、文のほうからも外す） */
+  function sayRow(g, gone) {
+    var G = null;
+    if (Array.isArray(g)) g.forEach(function (r, i) {
+      if (!Array.isArray(r) || !r.some(function (v, q) { return typeof v === "string" && (BOX.test(v) || (q < 5 && unitOf(v))); })) return;
+      var l = r.findIndex(function (v, q) { return q < 5 && tidy(v) && known(bare(v)); }), c, u, N;
+      if (l < 0) return;
+      r.forEach(function (v, q) {
+        var t = q > l ? ticks(v) : null;
+        if (t === null) return;
+        c = c || Array.from(r, function (x) { return x == null ? "" : x; });
+        if (!t && gone) gone.push({ lab: tidy(r[l]), v: [[tidy(v), 2]] });
+        c[q] = t || BLANK;
+      });
+      N = r.filter(function (v, q) { return q > l && NUMS.test(tidy(v)); });
+      if (N.length === 1 && (u = unitOf(r[l]))) { c = c || Array.from(r, function (x) { return x == null ? "" : x; }); c[r.indexOf(N[0], l + 1)] = tidy(N[0]) + u; }
+      if (c) (G = G || g.slice())[i] = c;
+    });
+    return G || g;
+  }
   function isTop(x) { return x.replace(/[（(][^）)]*[）)]/g, "").length <= 14 && !/[をが。]|で(?!き)|した|して|する|ます|です/.test(x) && (isLabel(x) || (HEADS.test(x) && !/^(?:英語|日本語|english|japanese)$/i.test(x)) || /^(?:割合|比率|配合[率量比]?|含有[率量]|数量|単価|金額|送料|日数|寸法|重量|[^\s]{0,4}名)$/.test(x)); }      /* 表の見出しに使う言葉（「直射日光を避けて保存」のような文は、見出しではない） */
   var F_UNIT = /^(?:[a-zA-Zμµ%％‰℃℉°Ωφ²³\/.・\-\s]{1,14}|[個本枚箱缶袋瓶日月年度回倍台着足組点円か月間週割分秒時]{1,3}(?:[\/／][^\s]{1,4})?)$/;
   function isOpen(x) { return x === "val" || x === "twin" || x === "unit"; }
@@ -823,43 +893,58 @@
     return one.length > 1 && one.slice(0, -1).some(function (x) { return F_LAB.test(x); }) && B.every(function (b) { return L.slice(b[0], b[1]).join("|") === one.join("|"); }) ? B : null;
   }
   /* 記入表の見出しの行なら、列の種類を返す。lab＝見出しの列・grp＝区分の列・no＝番号の列。t＝見出しより右の列（val 答え・unit 単位・twin 英語の見出しと英訳・side 答えではない列・ex 記入例）。sp＝左右に並ぶ組 */
+  var NOTH = new WeakSet();                                        /* 見出しではないと分かった行（同じ行を何度も見るので、覚えておく） */
   function formHead(r, B) {
-    if (!Array.isArray(r) || r.length < 3 || r.length > 14) return null;
-    var c = Array.from(r, function (v) { return tidy(v); }), L, H, T = [], i = 0, j, k, t = "val", out;
-    if (!F_ANY.test(c.join("|")) || c.some(function (x) { return x.length > 60; })) return null;
+    if (!Array.isArray(r) || r.length < 3 || r.length > 14 || NOTH.has(r)) return null;
+    var c = Array.from(r, function (v) { return tidy(v); }), L, H, T = [], i = 0, j, k, t = "val", out, f, isL = function (x) { return F_LAB.test(x); }, isV = function (x) { return F_VAL.test(x) || F_ANS.test(x); };
+    if (!F_ANY.test(c.join("|")) || c.some(function (x) { return x.length > 60; })) { NOTH.add(r); return null; }
     L = c.map(labOf);
-    if (!L.some(function (x) { return F_LAB.test(x) || F_EX.test(x); }) || isHead(c)) return null;
-    if ((k = sides(L))) return { n: r.length, sp: k, no: -1, grp: [], lab: k[0][0], t: T, std: false };
-    while (i < L.length && !L[i]) i++;
-    H = { n: r.length, no: -1, grp: [], lab: -1, t: T, std: false };
-    if (F_NO.test(L[i] || "")) { H.no = i++; while (i < L.length && !L[i]) i++; }
+    if (!L.some(function (x) { return F_LAB.test(x) || F_EX.test(x); }) || isHead(c)) { NOTH.add(r); return null; }
+    if ((k = sides(L))) return { n: r.length, sp: k, no: -1, grp: [], pre: [], lab: k[0][0], t: T, std: false };
+    var step = function (q) { while (q < L.length && !L[q] && !c[q]) q++; return q; }, pre = function (q) {      /* 「必須｜項目｜…」の、必須の列を飛ばす */
+      while (q < L.length - 2 && (F_PRE.test(L[q]) || F_PRE.test(c[q])) && !isL(L[q]) && (L.slice(q + 1, q + 5).some(isL) || (L.slice(q + 2).some(function (x) { return F_EX.test(x); }) && L.slice(q + 2).some(isV)))) { H.pre.push(q); q = step(q + 1); }
+      return q;
+    };
+    H = { n: r.length, no: -1, grp: [], pre: [], lab: -1, t: T, std: false };
+    i = pre(step(0));
+    if (F_NO.test(L[i] || "")) { H.no = i; i = pre(step(i + 1)); }
     for (j = i; j < i + 2 && F_GRP.test(L[j] || ""); j++) H.grp.push(j);
+    if (H.grp.length) j = pre(j);
     if (H.grp.length && F_LAB.test(L[j] || "") && JA.test(L[j - 1]) && !JA.test(L[j]) && !(B || []).some(function (x) { return Array.isArray(x) && JA.test(tidy(x[j])); })) j = H.grp.pop();      /* 「区分｜Item｜内容」の Item は、区分の英訳 */
-    if (F_LAB.test(L[j] || "") || (H.lab < 0 && j < L.length - 1 && F_GRP.test(L[j] || "") && F_TWIN.test(L[j + 1] || ""))) H.lab = j;
-    else {                                                     /* 「会社情報｜記入欄｜記入例」と、見出しの列に題が書いてある表 */
+    if (F_LAB.test(L[j] || "") || (H.lab < 0 && j < L.length - 1 && F_GRP.test(L[j] || "") && F_TWIN.test(L[j + 1] || ""))) {
+      H.lab = j;
+      if (H.grp.length < 2 && j < L.length - 2 && isL(L[j + 1] || "") && L[j + 1] !== L[j] && /項目/.test(L[j]) && /項目|小分類/.test(L[j + 1])) { H.grp.push(j); H.lab++; }      /* 「項目｜小項目｜内容」（「項目｜質問｜回答」は、項目のほうを見出しにする） */
+    } else {                                                     /* 「会社情報｜記入欄｜記入例」と、見出しの列に題が書いてある表 */
       H.grp = []; H.lab = i; k = L.slice(i + 1);
-      if (!L[i] || colKind(L[i]) === "ex" || F_VAL.test(L[i]) || !k.some(function (x) { return F_EX.test(x); }) || !k.some(function (x) { return F_VAL.test(x); })) return null;
+      if (!L[i] || colKind(L[i]) === "ex" || isV(L[i]) || !k.some(function (x) { return F_EX.test(x); }) || !k.some(isV)) return null;
     }
+    k = L.slice(H.lab + 1).some(isV); f = L.findIndex(function (x, q) { return q > H.lab && F_ANS.test(x); });
     for (j = H.lab + 1; j < L.length; j++) {
       if (L[j]) t = j === H.lab + 1 && F_LAB.test(L[j]) && JA.test(L[j]) && !JA.test(L[H.lab]) ? (H.ja = "twin") : colKind(L[j]);      /* 見出しの無い列は、左の列の続き */
+      if (L[j] && t === "val" && (j < f || (k && !isV(L[j]) && !F_KEEP.test(L[j]) && !EN_H.test(c[j]) && !JA_H.test(c[j])))) t = "side";      /* 「項目｜内容｜記入欄」の内容は、項目の説明 */
       T[j] = t;
     }
+    /* 「ご記入欄（日本語）｜ご記入欄（英語）」：英語のほうは、値の英訳 */
+    f = L.findIndex(function (x, q) { return q > H.lab + 1 && T[q] === "val" && EN_H.test(c[q]); });
+    k = f < 0 ? -1 : L.findIndex(function (x, q) { return q > H.lab && q < f && T[q] === "val" && JA_H.test(c[q]); });
+    if (f > 0 && k < 0 && T[f - 1] === "val") k = f - 1;
+    if (k > 0) { T[f] = "twin"; H.two = [k, f]; }
     k = T.lastIndexOf("val");
     if (k < 0) { k = T.findIndex(function (x, q) { return x === "side" && F_SOFT.test(L[q]); }); if (k < 0) return null; T[k] = "val"; }      /* 「項目｜状況｜備考」など、答えの列がほかに無い時 */
     T.forEach(function (x, q) { if (x === "val" && q < k && F_HINT.test(L[q])) T[q] = "side"; });      /* 「項目｜説明｜回答」の説明 */
     out = T.map(function (x, q) { return x === "side" || x === "ex" ? q : -1; }).filter(function (q) { return q >= 0; });
-    if (!H.lab && !out.length && L[1]) return null;            /* 外す列が無い */
-    if (L.filter(function (x, q) { return T[q] === "val" && /数量|個数|単価|金額|小計|合計/.test(x); }).length > 1) return null;      /* 見積書・請求書 */
-    H.std = !H.lab && (T.indexOf("twin") > 0 || (V54U_HEADROW[0].test(W.v54upldLab(c[0])) && V54U_HEADROW[1].test(W.v54upldLab(c[1])))) && out.length === 1 && V54U_NOTECOL.test(W.v54upldLab(c[out[0]]));
+    if (!H.lab && !out.length && L[1] && !H.two) return null;            /* 外す列が無い */
+    if (L.filter(function (x, q) { return T[q] !== "ex" && T[q] !== "twin" && /数量|個数|単価|金額|小計|合計/.test(x); }).length > 1) return null;      /* 見積書・請求書 */
+    H.std = !H.lab && !H.two && T.indexOf("unit") < 0 && (T.indexOf("twin") > 0 || (V54U_HEADROW[0].test(W.v54upldLab(c[0])) && V54U_HEADROW[1].test(W.v54upldLab(c[1])))) && out.length === 1 && V54U_NOTECOL.test(W.v54upldLab(c[out[0]]));
     return H;
   }
   function cellsOn(r) { return Array.isArray(r) ? Array.from(r, function (x) { return tidy(x); }).filter(Boolean) : []; }
   function apart(r) { var v = cellsOn(r); return v.length < 2 && !(v.length && named(v[0]) && !/^[■◆●▼【〔《＜<◇□○◎☆★▶►]/.test(v[0])); }      /* 空の行・題だけの行（「賞味期限」とだけある行は、答えがまだ無い行） */
   /* 記入表の行ではない時：1＝ほかの表の見出し（ここで終わり）、2＝空の行や題の後のひとかたまり（B）に、見出しの言葉で始まる行が半分も無い（別の表とみて、このかたまりには触らない） */
   function formEnd(H, c, B, next) {
-    var v = cellsOn(c), n = 0, k = 1 + H.grp.length + (H.no >= 0 ? 1 : 0);
+    var v = cellsOn(c), n = 0, k = 1 + H.grp.length + H.pre.length + (H.no >= 0 ? 1 : 0);
     if (v.length < 2 || (H.no >= 0 && F_NUM.test(v[0]))) return 0;
-    if (!H.sp && v.length > 2 && v.slice(1).every(isTop) && !v.some(function (x) { return /\d/.test(x); }) && !cellsOn(next).slice(0, k).some(function (x) { return known(x) || FORM_K.test(x); })) return 1;
+    if (!H.sp && v.length > 2 && v.slice(1).every(isTop) && !v.some(function (x) { return /\d/.test(x); }) && !cellsOn(next).slice(0, k).some(function (x) { x = bare(x); return known(x) || FORM_K.test(x); })) return 1;
     if (!B) return 0;
     if (F_NO.test(labOf(v[0])) || F_LAB.test(labOf(v[0])) || v.slice(1).some(function (x) { x = x.length < 12 ? labOf(x) : ""; return V54U_NOTECOL.test(x) || F_EX.test(x) || /^(?:単位|units?)$|(?:方法|頻度|根拠)$/.test(x); })) return 1;
     if (B.some(function (r) { var w = cellsOn(r); return w.length > 2 && H.tail[w[w.length - 1]]; })) return 0;      /* 一番右の列（備考・担当など）に、上と同じ言葉がある */
@@ -902,8 +987,14 @@
     else {
       if (c.length > H.n) return null;
       K = H.t.slice(H.lab + 1); z = K.filter(function (x) { return x !== "ex"; });
-      if (H.no >= 0 && F_NUM.test(c[0])) i = 1;
-      if (g && c.length > i + g && ((H.seen || {})[c[i]] || named(c[i + g]) || !named(c[i]))) { (H.seen = H.seen || {})[c[i]] = 1; i += g; }
+      for (var q = 0, k, S0 = H.seen = H.seen || {}; q < H.lab && c.length > i + 1; q++) {      /* 左の列（番号・必須・区分）を、見出しの並びの順に飛ばす */
+        if (q === H.no) { if (F_NUM.test(c[i])) i++; }
+        else if (H.pre.indexOf(q) >= 0) { if (PRE_V.test(c[i]) || (!named(c[i]) && named(c[i + 1]))) i++; }
+        else if (H.grp.indexOf(q) >= 0) {
+          for (k = i + g - H.grp.indexOf(q); k < c.length - 1 && PRE_V.test(c[k]); k++);
+          if (S0[c[i]] || (k < c.length && named(c[k])) || !named(c[i])) { S0[c[i]] = 1; i++; }
+        }
+      }
       lab = c[i] || ""; v = c.slice(i + 1);
       if (v.indexOf(BLANK) >= 0) return lab ? [lab] : [];                                        /* 答えが無い行。残りは備考なので、どの列かを数えない */
       if (v.length === z.length) T = z;
@@ -935,7 +1026,7 @@
       if (U) { hit = 1; A = A.map(function (l, i) { return U[i].length === 1 && U[i][0] === C[i] ? l : U[i].map(function (r) { return r.map(tidy).join(" | "); }).join("\n"); }).join("\n").split("\n"); C = rows(); }
       formWalk(C, function (H, i, c) {
         if (H.std || H.sp) return;
-        var a = H.t.indexOf("twin") < 0 ? ["項目", "内容"] : [c[H.lab]].concat(c.filter(function (x, j) { return j > H.lab && isOpen(H.t[j]); }));
+        var a = H.t.indexOf("twin") < 0 ? ["項目", "内容"] : [c[H.lab]].concat(c.map(function (x, j) { return H.two && j === H.two[0] ? "日本語" : H.two && j === H.two[1] ? "英語" : x; }).filter(function (x, j) { return j > H.lab && isOpen(H.t[j]); }));
         hit = 1; A[i] = a.map(function (x) { return tidy(x); }).join(" | ");
       }, function (H, i, c) {
         var v = H.std && !(H.t.indexOf("twin") > 0 && c.length === H.n) ? null : formRow(H, c, 0);      /* 日英の表の「備考」は、列がそろっている行だけ外す（残りは twoText が読む） */
@@ -975,6 +1066,28 @@
     } catch (e) { err("onlyex", e); return false; }
     return !bad && n > 2;
   }
+  function NL(v) { return typeof v === "string" && /[\r\n]/.test(v); }
+  function oneLine(v) { return typeof v === "string" ? tidy(v) : v; }
+  /* CSV・タブ区切りの文で、「"」で囲んだセルの中の改行を、空白にする（元の読み方は、「"」を見る前に行で切るので、見出しや値が途中で切れて、後ろの列がずれる）。
+     列が1つだけの物と、セルの中に「見出し：値」が何行も並ぶ物は、行のまま読むほうがよいので、変えない */
+  function flat(s) {
+    if (!on("form") || typeof s !== "string" || s.indexOf('"') < 0 || !/[,\t]/.test(s)) return s;
+    try {
+      return s.replace(/(^|[,\t\n])"([^"]*(?:""[^"]*)*)"(?=[,\t\r\n]|$)/g, function (m, a, b, p) {
+        if (b.indexOf("\n") < 0 || b.length > 3000 || (!/[,\t]/.test(a) && !/[,\t]/.test(s[p + m.length] || "")) || (b.match(/(?:^|\n)[^\n：:]{1,16}[：:][^\n]/g) || []).length > 1) return m;
+        return a + '"' + tidy(b) + '"';
+      });
+    } catch (e) { err("flat", e); return s; }
+  }
+  var oZD = W.zipTextDec;
+  if (typeof oZD === "function") put("zipTextDec", function () { var v = oZD.apply(this, arguments); return OPEN.length ? flat(v) : v; });
+  /* 「ご記入欄（日本語）｜ご記入欄（英語）」「内容｜内容（英語）」（H.two）と、見出しが2段の「ご記入欄｜（空）」「日本語｜英語」は、「日本語｜英語」の見出しに直す（元の決まりと 3-3 が読める形） */
+  function twoHead(H, c, next) {
+    var o = c.slice(), v = cellsOn(next), sub = v.length > 1 && next.length <= c.length && !tidy(next[H.lab]) && v.every(function (x) { return x.length < 14 && (EN_H.test(x) || JA_H.test(x)); }), N = H;
+    if (sub) { next.forEach(function (x, q) { if (tidy(x)) o[q] = tidy(x); }); if (!(N = formHead(o, []))) return null; }
+    if (N.two) { o[N.two[0]] = "日本語"; o[N.two[1]] = "英語"; }
+    return N.two || sub ? { c: o, sub: sub } : null;
+  }
   /* 登録で資料を開いた時に、表そのものを整える：記入例の列を空にする・答えの無い行に印を付ける・空いている区分のセルに上の区分を書く（xl＝列の位置がそろっている表。swap＝記入例の列に答えを書いた用紙：答えの欄へ移す） */
   function formFill(g, xl, gone, swap) {
     if (!Array.isArray(g)) return g;
@@ -983,6 +1096,9 @@
     var G = U ? g : null, up = [], set = function (i, r) { (G = G || g.slice())[i] = r; }, full = function (r) { return Array.from(r, function (v) { return v == null ? "" : v; }); };
     formWalk(g, function (H, i, r) {
       up = [];
+      if (r.some(NL)) { r = full(r).map(oneLine); set(i, r); }
+      var two = H.sp ? null : twoHead(H, full(r), g[i + 1] || []), N = two && (formHead(two.c, g.slice(i + 2, i + 8)) || {});
+      if (N && !N.sp) { if (N.t) ["no", "grp", "pre", "lab", "t", "std", "ja", "two"].forEach(function (k) { H[k] = N[k]; }); set(i, r = two.c); if (two.sub) set(i + 1, []); }
       if (!xl || H.grp.length) return;
       /* 区分の列の見出しが空の表・「項目」の見出しが2列にまたがっている表は、見出しを書き足す */
       var l = H.lab, c = full(r), B = g.slice(i + 1, i + 60), n = function (j, f) { return B.filter(function (b) { return Array.isArray(b) && tidy(b[j]) && (!f || named(b[j])); }).length; };
@@ -993,10 +1109,12 @@
     }, function (H, i, r) {
       var c = full(r), had = 0, hit = 0, a = H.t.indexOf("val"), lab, j, side = function (v, q) { return H.t[q] === "side" && tidy(v); };
       if (!xl && c.length !== H.n) return;
+      if (c.some(function (v, q) { return NL(v) && !isOpen(H.t[q]); })) { c = c.map(function (v, q) { return isOpen(H.t[q]) ? v : oneLine(v); }); hit = 1; }      /* 原文は1行が1つの行なので、見出しや備考の中で改行すると、後ろの答えが別の行になる */
       c.forEach(function (v, q) { if (H.t[q] === "ex" && tidy(v)) { if (swap && a >= 0 && !tidy(c[a])) c[a] = v; c[q] = ""; had = hit = 1; } });
       if (xl && H.grp.length && !tidy(c[H.lab]) && tidy(c[H.lab - 1]) && c.some(function (v, q) { return q > H.lab && tidy(v); })) { c[H.lab] = c[H.lab - 1]; hit = 1; }      /* 区分と項目がつながった行 */
       lab = tidy(c[H.lab]);
-      if (xl) H.grp.forEach(function (q, k) { var v = tidy(c[q]); if (v) { up[k] = v; up.length = k + 1; } else if (lab && up[k]) { c[q] = up[k]; hit = 1; } });
+      if (xl) H.grp.forEach(function (q, k) { var v = tidy(c[q]); if (v) { up[k] = v; up.length = k + 1; } else if (lab && up[k]) { c[q] = PRE_V.test(up[k]) ? "－" : up[k]; hit = 1; } });
+      if (lab && bare(lab) !== lab && named(lab)) { c[H.lab] = bare(lab); hit = 1; }
       if (lab && (had || named(lab))) {
         if (!c.some(function (v, q) { return isOpen(H.t[q]) && H.t[q] !== "twin" && tidy(v); })) { if (had || c.some(side)) { c[a] = BLANK; hit = 1; } }
         if (xl && tidy(c[a])) for (j = H.lab + 1; j < H.n; j++) if (!tidy(c[j]) && ((j < a && (H.t[j] === "side" || (H.t[j] === "twin" && !H.std))) || (H.t[j] === "unit" && c.slice(j + 1).some(tidy)))) { c[j] = "－"; hit = 1; }
@@ -1016,7 +1134,7 @@
   function bookFill(S) {
     var ans = function (g) { return formGrid(g, 1).filter(function (r) { var c = Array.isArray(r) ? r.map(tidy).filter(Boolean) : []; return c.length > 1 && named(c[0]) && !hasUnset(c); }).length; };
     var sw = onlyEx(S.map(function (s) { return s.grid; }));
-    S.forEach(function (s) { s.grid = formFill(s.grid, 1, null, sw); });
+    S.forEach(function (s) { s.grid = noMark(formFill(sayRow(s.grid), 1, null, sw)); });
     S.forEach(function (s) { if (F_SHEET.test(tidy(s.name)) && S.some(function (o) { return !F_SHEET.test(tidy(o.name)) && ans(o.grid) > 2; })) s.grid = []; });
     return S;
   }
@@ -1034,7 +1152,7 @@
     S.forEach(function (s) {                                   /* タブ区切りの文は、金額のカンマで切らずに、タブで切る */
       var T = (s.grid || []).map(function (r) { return Array.isArray(r) && r.some(function (v) { return /\t/.test(v); }) ? r.join(",").split("\t").map(tidy) : r; });
       if (T.filter(function (r, i) { return r !== s.grid[i] && r.length > 1; }).length > 1) s.grid = T;
-      s.grid = formFill(s.grid, 1, null, onlyEx([s.grid]));
+      s.grid = noMark(formFill(sayRow(s.grid), 1, null, onlyEx([s.grid])));
     });
   });
   function headOn(G) {
@@ -1086,7 +1204,7 @@
       try {
         G = headOn(G);
         var sw = onlyEx(G);
-        x.grids = G.map(function (g) { return formFill(g, even(g) ? 1 : 0, gone, sw); });
+        x.grids = G.map(function (g) { return noMark(formFill(sayRow(g, gone), even(g) ? 1 : 0, gone, sw)); });
         if (gone.length) x.text = unsay(String(x.text || ""), gone);
       } catch (e) { err(n, e); }
       return x;
@@ -1163,12 +1281,12 @@
     var H = formHead(C, R.slice(0, 6)), l = H ? H.lab : 0, F = 0, K = [], O = [], skip = {}, cut = function (r) { return r.filter(function (v, j) { return !skip[j]; }); };
     if (R.length < 2 || !C.length || (NAMES.test(C[l] || "") && !/栄養/.test(C[l])) || colsOf(C).item) return 0;
     R.forEach(function (r) {
-      var k = tidy(r[l]);
+      var k = bare(r[l]);
       if (!k || tidy(r[0]) === "アレルゲン" || r.slice(l + 1).every(function (v) { return !tidy(v); })) return;
       if (COMP_K.test(k) && !/^(?:商品|製品|品)名|認証|表示/.test(k)) K.push(r); else if (FORM_K.test(k) || /^(?:price|msrp|term|targets|itemEn|coEn|cat|strengths)$/.test(W.v54upldKind(k))) F++; else O.push(r);
     });
     if (F < 2 && !(F && H && !H.std)) return 0;                                                 /* 記入例・確認日などの列がある記入表は、1行でもあれば（題ごとに分かれた表・答えの無い行を外した後） */
-    for (var j = 0; j < l; j++) skip[j] = 1;
+    for (var j = 0, a = H ? H.t.indexOf("val") : 0; j < C.length; j++) if (j < l || (H && j > l && (H.t[j] === "ex" || (H.t[j] === "side" && j < a)))) skip[j] = 1;      /* 番号・区分・必須の列と、答えの左にある説明の列、記入例の列 */
     if (K.length >= F && K.length > 1) K = R.filter(function (r) { return K.indexOf(r) >= 0 || O.indexOf(r) >= 0; });
     return { cols: cut(C), rows: K.length > 1 ? K.map(cut) : [] };
   }
@@ -1688,9 +1806,16 @@
   }
 
   /* ───── 9. Excel・CSV・テキスト1つだけの時：規則だけで読めていない表は、AI にも全文を読ませる ───── */
-  function known(lab) {
+  var known = memo(function (lab) {
     try { if (fn("v54upldKind") && W.v54upldKind(lab)) return true; } catch (e) { /* 無視 */ }
-    try { var a = norm(lab); return !!a && a.length <= 14 && Object.keys(LBL).some(function (k) { return LBL[k].some(function (l) { var b = norm(l); return a === b || a.indexOf(b) === 0 || (a.length <= 10 && a.slice(-b.length) === b); }); }); } catch (e) { return false; }
+    try { var a = norm(lab); return !!a && a.length <= 14 && labels().some(function (b) { return a === b || a.indexOf(b) === 0 || (a.length <= 10 && a.slice(-b.length) === b); }); } catch (e) { return false; }
+  });
+  var LBN = null, LBC = -1;
+  function labels() {                                             /* 項目名の言葉（LBL）を、比べる形に直した物。数が変わったら作り直す */
+    var K = Object.keys(LBL), n = 0;
+    K.forEach(function (k) { n += LBL[k].length; });
+    if (n !== LBC) { LBC = n; LBN = [].concat.apply([], K.map(function (k) { return Array.from(LBL[k], function (l) { return norm(l); }); })); }
+    return LBN;
   }
   /* r＝文字のうち、規則で欄に入った行の割合（登録用の表＝ほぼ全部・商品の一覧＝全部・規格書のような表＝わずか）
      mix＝1つの行のいくつものセルが、つながって1つの値になっている（「会社名｜Company｜○○株式会社｜○○ Inc.」のような、規則では読めない形の印） */
@@ -1838,7 +1963,7 @@
   /* ───── 12. 入口の目印 ───── */
   entry("entriesToTenant", function (a) { return { kind: "reg", entries: a[0], name: String(a[1] || ""), many: 1 }; }, noteTen);
   entry("fileToTenant", function (a) { return a[0] && a[0].name ? { kind: "reg", file: a[0], name: String(a[0].name) } : null; }, function (cx, t) { noteTen(cx, t); });
-  entry("textToTenant", function (a) { return { kind: "reg", name: String(a[1] || ""), whole: String(a[0] || "") }; }, noteTen);
+  entry("textToTenant", function (a) { if (typeof a[0] === "string") a[0] = flat(a[0]); return { kind: "reg", name: String(a[1] || ""), whole: String(a[0] || "") }; }, noteTen);
   entry("fillIngestEntries", function (a) { return { kind: "add", entries: a[0], name: String(a[1] || "") }; }, noteFill);
   entry("fillAttach", function (a) { return a[0] && a[0].name && ten() ? { kind: "add", file: a[0], name: String(a[0].name) } : null; }, noteFill);
   entry("srcIngestEntries", function (a) { return { kind: "src", entries: a[0], name: String(a[1] || "") }; }, function (cx) {

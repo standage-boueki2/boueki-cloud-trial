@@ -1,13 +1,14 @@
 // 記入表・規格書（番号・区分・記入例・検査方法・根拠などの列がある物）を、ファイルのまま登録の関数に通す（引数：アプリ）。AI なし。資料は mkform.py が data/form/ に作る（全部、作り物）
 //  a いろいろな形 63・b 意地の悪い形 25・c セルの結合・化粧品・記入例の列に書いた用紙 13：正しい値と比べる
-//  f くじで形を変えた記入表 300通り：1つだけの欄の値・記入例や検査方法の言葉が残らないか（成分の表の選び方の違いは、数だけ出す）
+//  d 見出しと答えの書き方 71（必須の印・説明の列・前回の回答・社内の欄・日本語と英語・番号の付いた見出し・選ぶ欄・見出しに書いた単位など）
+//  f・h くじで形を変えた記入表 300通りずつ：1つだけの欄の値・記入例や検査方法の言葉が残らないか（成分の表の選び方の違いは、数だけ出す）
 //  n 普通の資料 300通り：この直しあり・なしで、成分・価格の表のほかの値が変わらないか
 //  いくつもの資料を一度に・登録済みの商品に足す・貼った文
 // OUT=<フォルダ> を付けると、出た値を書き出す
 const L = require("./lib.js"), fs = require("fs"), path = require("path"), D = path.join(__dirname, "data", "form") + "/";
 const J = (v) => JSON.stringify(v === undefined ? null : v), F1 = ["co", "item", "cat", "origin", "shelf", "store", "moq", "lead", "cert", "msrp", "vol", "price", "al", "comp"], SP = J(["アレルゲン：なし", "はちみつ（国産）", "柚子果汁"]), CP = ["原材料名：はちみつ（国産）、柚子果汁", "アレルゲン：なし"];
 const LEFT = ["100ml", "中国・韓国", "ドラッグ", "不可", "香港", "フランス", "60日", "上海", "〇〇", "みかん", "愛媛", "有機JAS", "200ml", "フェノキシ", "BG", "さくら", "（未記入）"];
-const EXW = ["〇〇", "Example", "みかん", "Orange", "そば・落花生", "6か月", "冷凍", "999箱", "99日", "有機JAS", "9,999", "8,888", "愛媛", "（未記入）"], SDW = ["目で見る", "書類で確認", "ELISA", "保存試験", "配合表", "見積書", "登記の名前", "山田", "佐藤", "鈴木", "確認ずみ", "年1回", "毎回", "ロットごと", "分かる範囲", "正式な名前", "社内で確認", "2026/12"];
+const EXW = ["〇〇", "Example", "みかん", "Orange", "そば・落花生", "6か月", "冷凍", "999箱", "99日", "有機JAS", "9,999", "8,888", "愛媛", "（未記入）"], SDW = ["目で見る", "書類で確認", "ELISA", "保存試験", "配合表", "見積書", "登記の名前", "山田", "佐藤", "鈴木", "確認ずみ", "年1回", "毎回", "ロットごと", "分かる範囲", "正式な名前", "社内で確認", "2026/12", "証明書あり", "証明書なし", "example.com", "お願いします", "有・無", "見ました", "確認済み", "対応中", "まえの値", "書類の写し", "規制の確認", "書いてください", "必須", "任意", "☑", "☐"];
 const body = (r) => { const o = Object.assign({}, r); ["src", "ms", "errs"].forEach((k) => delete o[k]); return J(o); };
 /* 正しい値と違う所 */
 function exact(r, w) {
@@ -29,7 +30,7 @@ function loose(r, w) {
   return [o, pickd];
 }
 (async () => {
-  if (!fs.existsSync(D + "f/want.json")) require("child_process").execFileSync("python3", [path.join(__dirname, "mkform.py")]);
+  if (!fs.existsSync(D + "h/want.json")) require("child_process").execFileSync("python3", [path.join(__dirname, "mkform.py")]);
   const s = await L.serve(process.argv[2]), { b, p, log } = await L.open(s.url, {}); let bad = 0; const t0 = Date.now(), b64 = (d, n) => fs.readFileSync(D + d + "/" + n).toString("base64"), ALL = {};
   await p.evaluate(() => {
     LLM.on = false; LLM.act.anthropic = false; const U = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0)), T = (R) => (R || []).map((r) => r.map((v) => String(v == null ? "" : v)));
@@ -43,8 +44,8 @@ function loose(r, w) {
     };
   });
   const reg = (files, how) => p.evaluate(([f, h]) => __reg(f, h), [files, how || ""]), want = (d) => JSON.parse(fs.readFileSync(D + d + "/want.json", "utf8")), say = (ok, t, E) => { if (!ok) bad++; console.log((ok ? "○ " : "× ") + t + (E && E.length ? "\n   " + E.slice(0, 12).join("\n   ") : "")); };
-  for (const [d, nm] of [["a", "いろいろな形の記入表"], ["b", "意地の悪い形"], ["c", "セルの結合・化粧品・書き方の違う用紙"]]) { const W = want(d), E = []; let n = 0, slow = 0; for (const f of Object.keys(W)) { const r = await reg([[f, b64(d, f)]]), o = exact(r, W[f]); ALL[d + "/" + f] = r; n++; slow = Math.max(slow, r.ms); if (o.length) E.push(f + "　" + o.join("　")); } say(!E.length, nm + " " + n + "種類　違う資料 " + E.length + "　いちばん長い登録 " + slow + "ミリ秒", E); }
-  { const W = want("f"), E = []; let n = 0, k = 0; for (const f of Object.keys(W)) { const r = await reg([[f, b64("f", f)]]), [o, x] = loose(r, W[f]); ALL["f/" + f] = r; n++; k += x; if (o.length) E.push(f + "（" + W[f]._head + "）　" + o.join("　")); } say(!E.length, "くじで形を変えた記入表 " + n + "通り　違う資料 " + E.length + "（ほかに、成分の表の選び方の違い " + k + "）", E); }
+  for (const [d, nm] of [["a", "いろいろな形の記入表"], ["b", "意地の悪い形"], ["c", "セルの結合・化粧品・書き方の違う用紙"], ["d", "見出しと答えの書き方"]]) { const W = want(d), E = []; let n = 0, slow = 0; for (const f of Object.keys(W)) { const r = await reg([[f, b64(d, f)]]), o = exact(r, W[f]); ALL[d + "/" + f] = r; n++; slow = Math.max(slow, r.ms); if (o.length) E.push(f + "　" + o.join("　")); } say(!E.length, nm + " " + n + "種類　違う資料 " + E.length + "　いちばん長い登録 " + slow + "ミリ秒", E); }
+  for (const g of ["f", "h"]) { const W = want(g), E = []; let n = 0, k = 0; for (const f of Object.keys(W)) { const r = await reg([[f, b64(g, f)]]), [o, x] = loose(r, W[f]); ALL[g + "/" + f] = r; n++; k += x; if (o.length) E.push(f + "（" + W[f]._head + "）　" + o.join("　")); } say(!E.length, (g === "f" ? "くじで形を変えた記入表 " : "くじの2組め（必須の印・知らない見出しなど） ") + n + "通り　違う資料 " + E.length + "（ほかに、成分の表の選び方の違い " + k + "）", E); }
   { const W = want("n"), E = [], K = new Set(["comp", "ccols", "price", "pcols", "ms", "errs"]), id = (r) => { const a = Object.assign({}, r.attrs); delete a.inci; return Object.assign({}, r, { attrs: a }); }; let n = 0, k = 0;
     for (const f of Object.keys(W)) { const x = [[f, b64("n", f)]]; await p.evaluate(() => { IMP25.opt.form = false; }); const z = await reg(x); await p.evaluate(() => { IMP25.opt.form = true; }); const r = await reg(x), A = id(z), B = id(r), o = Object.keys(B).filter((q) => !K.has(q) && J(A[q]) !== J(B[q])); ALL["n/" + f] = r; n++; if (J(z.comp) !== J(r.comp) || J(z.price) !== J(r.price)) k++; if (r.errs.length) o.push("エラー" + r.errs); if (o.length) E.push(f + "　" + o.map((q) => q + "：" + J(A[q]).slice(0, 90) + " → " + J(B[q]).slice(0, 90)).join("　")); }
     say(!E.length, "普通の資料 " + n + "通り　成分・価格の表のほかの値が変わった資料 " + E.length + "（成分・価格の表が変わった資料 " + k + "）", E); }
