@@ -1003,7 +1003,7 @@
     var o = W[n];
     if (typeof o !== "function") return;
     put(n, function (file) {
-      var r = o.apply(this, arguments), fix = function (v) { try { return f(v) || v; } catch (e) { err(n, e); return v; } };
+      var r = o.apply(this, arguments), fix = function (v) { try { return f(v, file) || v; } catch (e) { err(n, e); return v; } };
       if (!ok(file)) return r;
       return r && typeof r.then === "function" ? r.then(fix) : fix(r);
     });
@@ -1034,11 +1034,39 @@
       return g;
     });
   }
+  /* Word の表は、横に結合したセルが1つと数えられて、見出しと下の行で列の位置がずれる（「項目」の見出しが2列にまたがる表など）。
+     見出しが結合されている記入表だけ、結合の幅を読み直して、空のセルで位置をそろえる */
+  async function widen(file, G) {
+    var odd = function (g) { return Array.isArray(g) && g.length > 2 && g.some(function (r) { return r.length !== g[0].length; }) && g.slice(0, 4).some(function (r) { return F_ANY.test(r.join("|")); }); }, T;
+    if (!file || !G.some(odd)) return G;
+    try {
+      T = W.xdoc(XT((await W.unzip(await file.arrayBuffer()))["word/document.xml"])).getElementsByTagName("w:tbl");
+      return G.map(function (g, i) {
+        if (!odd(g) || !T[i]) return g;
+        var R = Array.from(T[i].getElementsByTagName("w:tr"), function (tr, y) {
+          var o = [];
+          Array.from(tr.getElementsByTagName("w:tc"), function (tc, x) {
+            var P = Array.from(tc.children).find(function (c) { return c.nodeName === "w:tcPr"; }), s = P && P.getElementsByTagName("w:gridSpan")[0], n = s ? parseInt(s.getAttribute("w:val"), 10) || 1 : 1;
+            o.push((g[y] || [])[x] || "");
+            while (--n > 0 && o.length < 20) o.push("");
+          });
+          return o;
+        });
+        return R.length === g.length && R.some(function (r, q) { return q < 4 && r.length !== g[q].length && formHead(r, R.slice(q + 1, q + 7)); }) ? R : g;
+      });
+    } catch (e) { err("widen", e); return G; }
+  }
+  /* 列の位置がそろっている表か（どの行も、セルの数が同じ） */
+  function even(g) { return Array.isArray(g) && g.length > 1 && g.every(function (r) { return Array.isArray(r) && r.length === g[0].length; }); }
   ["extractDocx", "extractPptx"].forEach(function (n) {
-    after(n, inReg, function (x) {
-      var gone = [];
-      x.grids = headOn(x.grids || []).map(function (g) { return formFill(g, 0, gone); });
-      if (gone.length) x.text = unsay(String(x.text || ""), gone);
+    after(n, inReg, async function (x, file) {
+      var gone = [], G = x.grids || [];
+      if (n === "extractDocx") G = await widen(file, G);
+      try {
+        x.grids = headOn(G).map(function (g) { return formFill(g, even(g) ? 1 : 0, gone); });
+        if (gone.length) x.text = unsay(String(x.text || ""), gone);
+      } catch (e) { err(n, e); }
+      return x;
     });
   });
   /* Word・PowerPoint は、文のほうにも表のセルの段落が1行ずつ入っている。「見出し」の次の行を値として読む決まりがあるので、記入例や、答えの前・答えの代わりにある備考の行は、文のほうから外す（表のほうには残る） */
@@ -1596,22 +1624,21 @@
   });
   /* 「商品の項目」の取り込みも、原文と表から保存方法・最小発注数量などの空欄を機械で埋める。日英併記の表では英語の見出し「Storage」が値になるので、日本語の値だけの写しを見せる。
      AI が読み終えた商品では、保存方法と最小発注数量の2つだけ元に戻す。ほかの項目（v68attrs）と、手入力・追加ヒアリングの値はそのまま */
-  var oAB0 = W.v68pAbsorb, REF = [["storage", "store"], ["moq", "moq"]], oAB = function (t) {
-    var C, Z = null, n = false, F = on("form") && t && typeof t === "object" ? LOST.get(t) : null;
+  var oAB0 = W.v68pAbsorb, oIR = W.v68pInciRows, REAL = null, REF = [["storage", "store"], ["moq", "moq"]], oAB = function (t) {
+    var C, Z = null, n = false, F = on("form") && t && typeof t === "object" ? LOST.get(t) : null, was = REAL;
     try { if (t && ((on("two") && (Z = jaRows(t))) || F) && fn("v68pNormComp")) n = !!W.v68pNormComp(t); } catch (e) { err("ab", e); Z = null; }
-    if (F) Z = (Z || (Array.isArray(t.compRows) ? t.compRows : [])).concat(F);
-    if (!Z) return oAB0.apply(this, arguments);
-    C = t.compRows; t.compRows = Z;
-    var I0 = (t.v68attrs || {}).inci, I1;
-    try { return oAB0.apply(this, arguments) || n; } finally {
-      t.compRows = C;
-      /* 化粧品：控えた行を、成分として数えない */
-      if (F && (I1 = (t.v68attrs || {}).inci) && I1 !== I0) {
-        F.forEach(function (r) { if (!(I0 || {})[r[0]]) delete I1[r[0]]; });
-        if (!Object.keys(I1).length) { t.v68attrs = Object.assign({}, t.v68attrs); if (I0) t.v68attrs.inci = I0; else delete t.v68attrs.inci; }
-      }
-    }
+    if (!Z && !F) return oAB0.apply(this, arguments);
+    C = t.compRows; REAL = F ? Z || (Array.isArray(C) ? C : []) : null; t.compRows = F ? REAL.concat(F) : Z;
+    try { return oAB0.apply(this, arguments) || n; } finally { t.compRows = C; REAL = was; }
   };
+  /* 化粧品の「全成分」は、成分の表の全部の行を成分として数える。控えた行と、アレルゲンの行は数えない */
+  if (typeof oIR === "function") put("v68pInciRows", function (t) {
+    var c = t && t.compRows, R;
+    if (!on("form") || !Array.isArray(c)) return oIR.apply(this, arguments);
+    if (REAL) t.compRows = REAL;
+    try { R = oIR.apply(this, arguments); } finally { t.compRows = c; }
+    return Array.isArray(R) ? R.filter(function (x) { return !x || !/^アレルゲン/.test(tidy(x.ja)); }) : R;
+  });
   if (typeof oAB0 === "function") put("v68pAbsorb", function (t) {
     if (!on("chk") || !t || !Array.isArray(t.sources) || !t.sources.some(function (s) { return s && s.imp25; })) return oAB.apply(this, arguments);
     var was = REF.map(function (k) { return S(t[k[1]]).trim() ? null : { v: t[k[1]], s: (t.v68src || {})[k[0]] }; }), r = oAB.apply(this, arguments);
