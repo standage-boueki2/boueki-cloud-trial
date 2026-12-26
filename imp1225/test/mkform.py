@@ -1,10 +1,13 @@
 # 記入表の試験（form.js）に使う資料を作る（全部、作り物の言葉。引数：出力のフォルダ。無ければ、このファイルの隣の data/form/）
-#   a/ いろいろな形の記入表・規格書 63種類　b/ 意地の悪い形 25種類　c/ セルの結合・化粧品・記入例の列に書いた用紙 13種類　d/ 見出しと答えの書き方 71種類　f/・h/ 形をくじで変えた記入表 300通りずつ　n/ 普通の資料 300通り。want.json に、登録された時の正しい値を書く
-import openpyxl, os, json, csv, io, random, sys
+#   a/ いろいろな形の記入表・規格書 63種類　b/ 意地の悪い形 25種類　c/ セルの結合・化粧品・記入例の列に書いた用紙 13種類　d/ 見出しと答えの書き方 75種類　f/・h/ 形をくじで変えた記入表 300通りずつ　n/ 普通の資料 300通り。want.json に、登録された時の正しい値を書く
+import openpyxl, os, json, csv, io, random, re, sys
 from docx import Document
 from pptx import Presentation
 from pptx.util import Inches
-TOP = (sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "form")).rstrip("/") + "/"
+# SEED=3 のように付けると、くじの組（n・f・h・s・t）を別のくじで作る（出力は data/form_3/）
+SEED = os.environ.get("SEED", "")
+TOP = (sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "form" + ("_" + SEED if SEED else ""))).rstrip("/") + "/"
+def rnd(n): return random.Random(int(str(n) + SEED))
 def start(d):
     global D, W
     D, W = TOP + d + "/", {}; os.makedirs(D, exist_ok=True)
@@ -239,7 +242,7 @@ CO2 = [("会社名", "株式会社みほん化粧品"), ("商品名", "みほん
 INC = [["成分名", "配合率", "目的"], ["水", "80%", "溶剤"], ["グリセリン", "15%", "保湿"], ["BG", "5%", "保湿"]]
 book("c5_化粧品_全成分の表", [("登録シート", [["No.", "項目", "内容", "検査方法"]] + [[i + 1, a, b, "書類で確認"] for i, (a, b) in enumerate(CO2)]), ("全成分", INC)], {"co": "株式会社みほん化粧品", "item": "みほん化粧水", "moq": "300本", "inci": ["水", "グリセリン", "BG"]})
 finish()
-# ───── d：見出しと答えの書き方 71種類（必須の印・説明の列・前回の回答・社内の欄・日本語と英語・番号の付いた見出し・選ぶ欄・見出しに書いた単位など）
+# ───── d：見出しと答えの書き方 75種類（必須の印・説明の列・前回の回答・社内の欄・日本語と英語・番号の付いた見出し・選ぶ欄・見出しに書いた単位など）
 start("d")
 def grp(rows):
     out, last = [], None
@@ -332,6 +335,17 @@ book("o10_チェックが縦に並ぶ", [("登録シート", [["項目", "内容
 docm("o11_チェックが縦に並ぶ", [["項目", "内容", "備考"]] + [[a, CP4.get(a, b), "確認ずみ"] for g, a, b in R], [], w(cert="HACCP、ISO22000", comp=None))
 book("p04_税抜の単位", [("登録シート", [["項目", "内容"]] + [["希望小売価格（税抜・円）", 1200] if a == "希望小売価格" else ["保存温度（℃）", 25] if a == "保存方法" else [a, b] for g, a, b in R])], w(msrp="1200円", store=None))
 book("p05_横に並ぶ価格", [("登録シート", [["項目", "内容"]] + [[a, b] for g, a, b in R if a != "卸価格"]), ("価格", [["数量（個）", 100, 500, 1000], ["単価（円）", 800, 700, 650]])], w(price=None))
+# ヒアリングシート：質問・聞く人のための覚え書き・答え の3列。覚え書きも質問も、商品の値にしない
+HQ = [("■会社のこと",), ("はじめに、事業の内容を教えていただけますか？ふだんは何をいちばん多く売っていらっしゃいますか？（分かる範囲でかまいません）", "覚え書き甲：まず話をほぐす", "はちみつの加工と販売。社名は株式会社みほん食品です。"),
+      ("よく売れている商品と、選ばれている理由を教えてください。\n・同じ売り場の商品とのちがい\n・作り始めたきっかけ", "覚え書き乙：強みを聞き出す", "柚子のはちみつ。国産だけで作っている。"), ("■海外のこと",), ("これまでに海外へ売った事はありますか？\n・じかに売ったのか、間に会社が入ったのか", "覚え書き丙：困り事を言ってもらう\nあれば深く聞く", "台湾に1回だけ"),
+      ("どの国に売りたいですか？（国の名前・理由 など）", "覚え書き丁：国を決める", ""), ("■これからのこと",), ("決める方はどなたですか？", "覚え書き戊：決める人を知る", "社長"), ("次にお話しする日を決めさせてください。", "覚え書き己：約束を取る", "1月20日")]
+hq = lambda f, a: [[r[0]] + ([r[1], r[2] if f else ""] if len(r) > 1 else []) for r in a]
+NV = {k: "" for k in ("item", "origin", "shelf", "store", "moq", "lead", "cert", "msrp", "vol", "al")}
+HW = dict(NV, co="株式会社みほん食品", cat=None, price=[], comp=[], no=["覚え書き", "教えて", "ますか"])
+book("q01_ヒアリングシート", [("ヒアリングシート", [["★進め方：相手の話を先に聞く"], ["質問内容", "聞く時のポイント", "回答"]] + hq(1, HQ))], HW)
+book("q02_ヒアリングシート_白紙", [("ヒアリングシート", [["質問内容", "聞く時のポイント", "回答"]] + hq(0, HQ))], dict(HW, co=""))
+docm("q03_ヒアリングシート", [["質問", "ねらい", "お答え"]] + [list(r) + [""] * (3 - len(r)) for r in hq(1, HQ)], [], HW)
+book("q04_ヒアリングシート_番号", [("ヒアリングシート", [["No.", "質問事項", "回答", "聞く時のポイント"]] + [[n + 1, r[0], r[2], r[1]] for n, r in enumerate(x for x in HQ if len(x) > 1)])], HW)
 finish()
 # ───── n・f：くじで作る
 def save(n, sheets, kind):
@@ -396,7 +410,7 @@ def many():
          "検査結果": [["検査項目", "基準値", "結果"], ["一般生菌数", "300以下", "10以下"], ["大腸菌群", "陰性", "陰性"], ["水分", "20%以下", "18%"]],
          "他社の価格": [["他社の商品", "価格", "内容量"], ["てすと蜂蜜", "1,500円", "250g"], ["さんぷる蜜", "1,800円", "300g"]]}
     SEN = ["お世話になっております。見本の件、ありがとうございます。", "次回は1月20日に打ち合わせをします。", "輸出は初めてです。", "工場は静岡県にあります。", "年間10万個まで作れます。"]
-    r = random.Random(1); start("n")
+    r = rnd(1); start("n")
     for n in range(300):
         v = base(r); T = tables(r); ks = [k for k in T if r.random() < 0.16]; r.shuffle(ks); kv = kvs(r, v, 0.6); st = r.random(); sheets = []
         head = [["項目", "内容", "備考"]] if st < 0.3 else [["項目", "内容"]] if st < 0.55 else []
@@ -445,5 +459,99 @@ def many():
         w["_al"] = "" if "al" in miss or "al" not in have else v["al"]; w["_price"] = "" if "price" in miss or "price" not in have else v["price"]; w["_comp"] = "" if "comp" in miss or "comp" not in have else v["comp"]; w["_tab"] = ks; w["_head"] = "｜".join(rows[0] if len(rows[0]) > 1 else rows[2]); w["_sep"] = sep; w["_miss"] = sorted(miss); w["_cat"] = v["cat"]
         W[save(tag + "%03d" % n, sheets, kind)] = w
      finish()
-    forms("f", 0); r = random.Random(7); forms("h", 1)
+    forms("f", 0); r = rnd(7); forms("h", 1)
+    # 見出しの行が無く、見出しと値が横に2〜3組並ぶ用紙（規格書・商品カルテの形）
+    MORE = [("品番", "A-120"), ("JANコード", "4900000000017"), ("内容量", "200g"), ("入数", "24個"), ("商品サイズ", "60×60×90mm"), ("重量", "320g"), ("ブランド", "みほん"), ("発売日", "2026年4月"), ("ケースサイズ", "320×240×200mm"), ("担当者", "山田 花子"), ("注意事項", "高温を避ける"), ("商品コード", "A-120"), ("用途", "そのまま使う"), ("容器", "瓶")]
+    def side(tag, seed):
+     r = rnd(seed); start(tag)
+     for n in range(300):
+        v = base(r); kv = kvs(r, v, 0.85); up = r.choice([2, 2, 2, 2, 3]); gap = r.random() < 0.2; grp = r.random() < 0.4; sell = grp and r.random() < 0.4; more = r.sample(MORE, r.randint(2, 7)); wide = up * (3 if gap else 2); rows = []
+        if len([1 for a, b in more if a in ("品番", "商品コード")]) > 1: more = [x for x in more if x[0] != "商品コード"]
+        blank = {k for k, a, b in kv if k not in ("co", "item") and r.random() < 0.12}; many = [(k, a, "" if k in blank else b) for k, a, b in kv if not (grp and k == "co")]; top = [x for x in many if x[0] in ("item", "itemEn")]; rest = [x for x in many if x not in top] + [("", a, b) for a, b in more]; r.shuffle(rest)
+        if r.random() < 0.25: top, rest = [], top + rest; r.shuffle(rest)
+        pairs = top + rest; line = lambda P: sum([[a, b] + ([""] if gap else []) for a, b in P], [])
+        def pad(x): return (x + [""] * wide)[:max(wide, len(x))]
+        while pairs:
+            k, a, b = pairs.pop(0)
+            if len(b) > 12 and r.random() < 0.6: rows.append(pad([a, b])); continue      # 長い値は1行を使う
+            P = [(a, b)]
+            while pairs and len(P) < up: P.append(pairs.pop(0)[1:])
+            rows.append(pad(line(P)))
+        if grp:
+            G = [("会社名" if r.random() < 0.5 else "社名", v["co"]), ("住所", "静岡県見本市1-2-3"), ("TEL", "054-000-0000")]; g0 = r.choice(["製造者", "製造元", "会社情報"]); g0 = "製造者" if g0 == "製造元" else g0; again = r.random() < 0.4
+            B = [pad([g0 if i == 0 or again else "", a, b]) for i, (a, b) in enumerate(G)]
+            if sell: B += [pad(["販売者" if i == 0 or again else "", a, b]) for i, (a, b) in enumerate([("社名", "てすと販売"), ("住所", "愛知県見本市4-5-6")])]
+            at = r.choice([0, len(rows)]); rows[at:at] = B
+        if r.random() < 0.25: rows[0] = rows[0] + [r.choice(["写真", "（写真）", "商品画像", "商品写真"])]
+        head = r.choice([[], [], [["商品規格書"]], [["商品規格書", "", "作成日：2026年1月5日"]], [["商品カルテ"], []], [["製品仕様書", "", "", "第3版"], []]])
+        if r.random() < 0.3: rows.insert(r.randint(1, len(rows) - 1), r.choice([[], ["■商品について"], ["【その他】"]]))
+        rows = head + rows; T = tables(r); ks = [k for k in ("配合", "栄養成分", "荷姿", "数量別の単価", "検査結果", "日程", "連絡先", "材質") if r.random() < 0.1]; sheets = [("規格書", rows)]
+        for k in ks:
+            if r.random() < 0.6: sheets.append((k, T[k]))
+            else: rows += [[], ["■" + k]] + T[k]
+        kind = r.choice(["xlsx", "xlsx", "xlsx", "csv", "docx"]); have = {k for k, a, b in kv} - blank
+        w = {k: v[k] if k in have else "" for k in ("co", "item", "shelf", "store", "moq", "lead", "cert", "msrp", "origin", "coEn", "itemEn")}; w["sku"] = "A-120" if any(a in ("品番", "商品コード") for a, b in more) else ""
+        w["_al"] = v["al"] if "al" in have else ""; w["_price"] = v["price"] if "price" in have else ""; w["_comp"] = v["comp"] if "comp" in have else ""; w["_tab"] = ks; w["_head"] = "%d組%s%s" % (up, "・間が空き" if gap else "", "・大きな見出し" if grp else ""); w["_cat"] = v["cat"]
+        W[save(tag + "%03d" % n, sheets, kind)] = w
+     finish()
+    side("s", 11)
+    # 同じく見出しの行が無く、左に区分（1回だけ・毎行・知らない言葉）や番号がある・左の列が空・単位が別のセル
+    SECW = {"item": ["商品情報", "商品概要", "基本情報", "商品"], "co": ["会社情報", "会社概要", "貴社について"], "price": ["価格", "取引条件", "価格・取引"], "q": ["品質", "品質情報", "中身のこと"], "etc": ["その他", "荷姿", "備考欄いろいろ", "物流"]}
+    def lay(tag, seed):
+     r = rnd(seed); start(tag)
+     for n in range(300):
+        v = base(r); kv = kvs(r, v, 0.85); how = r.choice(["off", "sec1", "secn", "num", "unit", "none", "sec1", "secn"]); up = r.choice([1, 1, 1, 2]); cutu = how == "unit" or r.random() < 0.15; rows = []; more = r.sample([x for x in MORE if x[0] != "商品コード"], r.randint(2, 6)); g = lambda k: "item" if k in ("item", "itemEn", "cat", "origin") else "co" if k in ("co", "coEn") else "price" if k in ("price", "msrp", "moq", "lead") else "q" if k in ("comp", "al", "shelf", "store", "cert") else "etc"
+        if how == "none" and not cutu: up = 2
+        blank = {k for k, a, b in kv if k not in ("co", "item") and r.random() < 0.1}; many = [(k, a, "" if k in blank else b) for k, a, b in kv] + [("", a, b) for a, b in more]
+        if r.random() < 0.3: many = [many[1 if many[1][0] == "co" else 0]] + [x for x in many if x is not many[1 if many[1][0] == "co" else 0]]
+        S = {k: r.choice(w) for k, w in SECW.items()}; bys = {}
+        for x in many: bys.setdefault(g(x[0]), []).append(x)
+        ks = list(bys); r.shuffle(ks); no = 0
+        def cell(b):
+            m = re.match(r"^¥([\d,]+)$", b) if cutu else None
+            if m: return [m.group(1), "円"]
+            m = re.match(r"^(\d+)(個|ケース|本|g|か月)$", b) if cutu else None
+            return [m.group(1), m.group(2)] if m else [b, ""] if cutu else [b]
+        want = {k: b for k, a, b in many if k}
+        if cutu: want = {k: re.sub(r"^¥([\d,]+)$", r"\1円", b) for k, b in want.items()}
+        for k0 in ks:
+            L = bys[k0]; first = True
+            while L:
+                P = [L.pop(0)]
+                if up > 1 and L and len(P[0][2]) <= 12: P.append(L.pop(0))
+                row = []
+                for k, a, b in P:
+                    no += 1; row += ([no] if how == "num" else []) + [a] + cell(b)
+                if how in ("sec1", "secn"): row = [S[k0] if first or how == "secn" else ""] + row
+                if how == "off": row = [""] + row
+                rows.append(row); first = False
+        w0 = max(len(x) for x in rows); rows = [x + [""] * (w0 - len(x)) for x in rows]
+        head = r.choice([[], [], [["商品規格書"]], [["商品カルテ"], []]]); rows = head + rows; T = tables(r); tk = [k for k in ("配合", "栄養成分", "荷姿", "数量別の単価", "検査結果", "日程", "連絡先", "材質") if r.random() < 0.1]; sheets = [("規格書", rows)] + [(k, T[k]) for k in tk]
+        w = {k: want.get(k, "") for k in ("co", "item", "shelf", "store", "moq", "lead", "cert", "msrp", "origin", "coEn", "itemEn")}; w["sku"] = "A-120" if any(a == "品番" for a, b in more) else ""
+        w["_al"] = want.get("al", ""); w["_price"] = want.get("price", ""); w["_comp"] = want.get("comp", ""); w["_tab"] = tk; w["_head"] = "%d組・%s%s" % (up, {"off": "左が空", "sec1": "区分", "secn": "区分を毎行", "num": "番号", "unit": "", "none": ""}[how], "・単位が別" if cutu else ""); w["_cat"] = v["cat"]
+        W[save(tag + "%03d" % n, sheets, r.choice(["xlsx", "xlsx", "xlsx", "csv", "docx"]))] = w
+     finish()
+    lay("t", 13)
+    # 直してはいけない表（見出しの行がある、ふつうの表）：14種類を、上に項目の並びがある・ない × Excel・CSV
+    KV = [["商品名", "みほん米粉めん"], ["会社名", "株式会社みほん食品"], ["賞味期限", "12か月"]]
+    KEEP = {
+     "01荷姿": [["荷姿", "サイズ", "重量", "入数"], ["単品", "60×60×90mm", "320g", "1"], ["ケース", "320×240×200mm", "8kg", "24"], ["パレット", "1100×1100×1500mm", "400kg", "960"]],
+     "02荷姿_左上が空": [["", "サイズ", "重量", "入数"], ["単品", "60×60×90mm", "320g", "1"], ["外装", "320×240×200mm", "8kg", "24"], ["パレット", "1100×1100×1500mm", "400kg", "960"]],
+     "03価格": [["規格", "卸価格", "小売価格", "最小ロット"], ["200g", "700円", "1,200円", "120個"], ["1kg", "3,000円", "4,800円", "24個"]],
+     "04服のサイズ": [["サイズ", "着丈", "身幅", "価格"], ["S", "65", "49", "2,000円"], ["M", "69", "52", "2,000円"], ["L", "73", "55", "2,200円"]],
+     "05ほかの会社との比較": [["", "当社", "A社", "B社"], ["内容量", "200g", "250g", "180g"], ["賞味期限", "12か月", "6か月", "9か月"], ["価格", "1,200円", "980円", "1,500円"], ["産地", "日本", "タイ", "ベトナム"]],
+     "06原材料": [["原材料名", "産地", "配合率"], ["米粉", "静岡県", "80%"], ["大豆粉", "北海道", "18%"], ["食塩", "日本", "2%"]],
+     "07原材料_左に区分": [["原材料", "米粉", "静岡県", "80%"], ["", "大豆粉", "北海道", "18%"], ["", "食塩", "日本", "2%"]],
+     "08栄養成分": [["栄養成分", "100gあたり"], ["エネルギー", "350kcal"], ["たんぱく質", "9g"], ["脂質", "1g"]],
+     "09国ごとの条件": [["国", "規格", "納期"], ["米国", "FDA", "30日"], ["台湾", "TFDA", "20日"], ["香港", "なし", "10日"]],
+     "10日程": [["日付", "内容", "担当者"], ["1月10日", "打ち合わせ", "見本 一郎"], ["1月20日", "見本を送る", "見本 花子"]],
+     "11色とサイズ": [["色", "白", "黒", "赤"], ["サイズ", "S", "M", "L"]],
+     "12連絡先": [["会社名", "住所", "電話"], ["株式会社みほん食品", "静岡県", "054-000-0000"], ["有限会社てすと製造", "愛知県", "052-000-0000"]],
+     "13数量ごとの価格": [["価格", "100個", "500個", "1,000個"], ["卸価格", "800円", "750円", "700円"], ["小売価格", "1,200円", "1,200円", "1,200円"]],
+     "14商品の一覧": [["品番", "商品名", "規格", "価格"], ["A-1", "米粉めん", "200g", "1,200円"], ["A-2", "米粉パスタ", "250g", "1,300円"], ["A-3", "米粉", "1kg", "900円"]]}
+    start("u")
+    for k, T in KEEP.items():
+        for up in (0, 1):
+            for kind in ("xlsx", "csv"): W[save(k + ("_上に項目" if up else ""), [("シート1", (KV + [[]] if up else []) + T)], kind)] = {}
+    finish()
 many()
