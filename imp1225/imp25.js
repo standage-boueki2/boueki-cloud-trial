@@ -3,16 +3,17 @@
    ② PDF が1つしか読まれない       … PDF・画像を1つずつ AI に書き起こさせ、ほかの資料と一緒に読む
    ③ 誤って拾った値が残る           … 表や見出しから機械で拾った値を AI に資料全体と照らさせ、間違いの値を外す
    ④ 仕入価格などが価格表に入る     … 外して「社内参考」の欄へ。外へ出す文の材料（営業資料・メール・おまかせ4工程）からも、その列を外す
+   ⑤ 日英併記の表で、値に英語が混ざる … 「項目｜Item｜内容｜English」の英語の見出しと英訳を、値から外す（商品名・会社名の英訳は英文の欄へ）
    触るのは読み取りの側だけ（登録の画面・文言・ボタン・商品リストの列・会社名の推測の決まりは変えない）。
-   AI がつながっていないときは、①の「全文を読む」と④だけが効き、ほかは今までどおり。
-   外し方：IMP25.sw = false（1つずつは IMP25.opt.full・pdf・chk・book・diff・cost を false に） */
+   AI がつながっていないときは、①の「全文を読む」と④⑤だけが効き、ほかは今までどおり。
+   外し方：IMP25.sw = false（1つずつは IMP25.opt.full・pdf・chk・book・diff・cost・two を false に） */
 (function () {
   "use strict";
   var W = window;
   if (W.IMP25) return;
   var I = W.IMP25 = {
     v: 1, sw: true,
-    opt: { full: true, pdf: true, chk: true, book: true, diff: true, cost: true },
+    opt: { full: true, pdf: true, chk: true, book: true, diff: true, cost: true, two: true },
     /* 字数・件数の決まり（all＝1回に AI へ渡す合計、per＝1ファイルに必ず残す量、src・srcAll＝商品に残す原文、out＝答えの長さ、ms・msD＝1回に待つ時間（同期サーバー経由は1回 200秒まで・直接）） */
     lim: { all: 90000, per: 6000, src: 12000, srcAll: 60000, srcN: 14, pdf: 8, img: 6, par: 3, pdfB: 20e6, imgB: 6e6, out: 9000, ms: 190000, msD: 300000, slow: 100000, scr: 7000, more: 4, prod: 6, cover: 0.6, least: 80 },
     n: { full: 0, pdf: 0, chk: 0, book: 0, diff: 0, cost: 0, err: 0 }, last: null, errs: []
@@ -419,11 +420,32 @@
     });
     return hit ? out.join("\n") : s;
   }
+  /* 記入表の、社内だけの値段の行（仕入価格｜Cost Price｜¥400｜JPY 400、仕入価格｜100個 400円｜500個 380円）は、次の見出しの前まで外す。
+     22.37 が外すのは見出しとその右の1つのセルなので、残りのセルの値段が、見出しの無い数字で残っていた。値段の書かれていない行（表の見出し）には触らない */
+  function openRows(s) {
+    var out = [];
+    s.split("\n").forEach(function (l) {
+      var c = QK.test(l) && l.length <= 3000 ? cellsOf(l.trim()) : null, k = -1, j, m, sep;
+      if (!c && QK.test(l) && (m = /^[\s・■●○◆◇▪*-]*([^\s：:|┃,，]{2,20})\s+[¥￥$€£]?\s?\d/.exec(l)) && secret(m[1])) return;      /* 「仕入価格 ¥400」と空白で並べた行（PDF の文字など） */
+      if (c && c.filter(Boolean).length > 2) k = secret(c[0], 1) ? 0 : c[0] && enOnly(c[0]) && secret(c[1], 1) ? 1 : -1;
+      if (k >= 0) {
+        for (j = k + 1; j < c.length; j++) if (isLabel(c[j]) && !secret(c[j], 1) && !(j === k + 1 && enOnly(c[j]))) break;
+        if (c.slice(k + 1, j).some(function (x) { return /\d/.test(x) && !isLabel(x); })) {
+          c = c.slice(j);
+          if (!c.some(Boolean)) return;
+          sep = /\t/.test(l) ? "\t" : /[|┃]/.test(l) ? " | " : ",";
+          l = c.map(function (x) { return sep === "," && /[",]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(sep);
+        }
+      }
+      out.push(l);
+    });
+    return out.join("\n");
+  }
   function openText(txt) {
     var s = String(txt == null ? "" : txt), r;
     if (!s || !QK.test(s)) return txt;
     if (SEEN.has(s)) return SEEN.get(s);
-    r = s.split(/^(?==== [^\n]{1,300} ===$)/m).map(openPart).join("");
+    r = openRows(s).split(/^(?==== [^\n]{1,300} ===$)/m).map(openPart).join("");
     if (SEEN.size > 60) SEEN.clear();
     SEEN.set(s, r);
     return r;
@@ -451,13 +473,143 @@
     LR.noCost = function (s) { return oNC.call(this, on("cost") ? openText(s) : s); };
   }
 
+  /* ───── 3-4. 日英併記の表：英語の見出しと英訳を、値に混ぜない ─────
+     元の決まり（v54upldTextPairs）は2つ目から先のセルを「, 」でつなぐので、「項目｜Item｜内容｜English」の表では「Product Name, 国産はちみつ, Honey」「MOQ, 240個, 240 pcs」が値になっていた。
+     組を作る前に、行を「見出し｜日本語の値」に直して渡す。保存してある原文は変えない。
+     TW＝日本語の見出しと、その英語の見出しに使う言葉。セルの言葉が全部この中にある時だけ、英語の見出しとみなす（「商品名｜Honey Bee」の Honey Bee は値） */
+  var JA = /[ぁ-んァ-ヶ一-龠々]/, EN2 = /[A-Za-z]{2}/, TWO = new Map();
+  var TC = "name names of the and or no number code information info detail details list type description in for to by".split(" ");
+  var TW = [
+    [/会社|社名|企業|製造者|製造元|製造所|工場|メーカー|販売者|供給/, "company corporate manufacturer maker producer supplier seller exporter factory plant"],
+    [/(?:商品|製品|品)名|^品目|^(?:商品|製品)$/, "product item goods commodity article"],
+    [/産地|原産|[製生]産?造?[国地]/, "origin country place area region made manufacture manufacturing production producing"],
+    [/hsコード|関税|統計品目/, "hs h s tariff customs"],
+    [/認証|規格|認定/, "certification certifications certificate certificates certified standard standards approval approvals compliance quality specification specifications"],
+    [/賞味|消費期|使用期限|保証|日持ち/, "shelf life best before expiry expiration use warranty guarantee period date validity"],
+    [/保存|保管|温度/, "storage store preservation keep keeping temperature temp condition conditions method instructions"],
+    [/リードタイム|納期|出荷まで|製造日数/, "lead time delivery production shipping days period date"],
+    [/ロット|最低|最小|発注|注文|受注|moq/, "moq minimum min order ordering quantity qty lot unit units"],
+    [/カートン|ケース|入数|外装|外箱|梱包|荷姿|包装|パレット|コンテナ/, "carton ctn case outer inner master packing package packaging pack quantity qty pcs pieces per box pallet container loading style unit units"],
+    [/取引|インコターム|貿易|建値/, "trade trading incoterms incoterm terms term delivery condition conditions"],
+    [/支払|決済/, "payment terms term condition conditions method"],
+    [/港|積地/, "port loading shipment shipping departure pol"],
+    [/価格|単価|値段|卸|定価|小売|上代/, "price unit wholesale retail suggested recommended msrp rrp srp"],
+    [/原材料|成分|材質|素材|材料|配合|アレル/, "ingredient ingredients raw material materials composition inci allergen allergens allergy allergic"],
+    [/内容量|容量|重量|正味|重さ|質量/, "net gross weight contents content volume capacity quantity qty"],
+    [/寸法|サイズ|大きさ|外寸/, "size sizes dimension dimensions measurement measurements product package outer carton"],
+    [/カテゴリ|分類|区分|ジャンル|種類/, "category categories genre class classification kind product"],
+    [/品番|型番|コード|番号/, "sku model part item product jan ean upc barcode id"],
+    [/強み|特徴|特長|セールス|アピール/, "feature features strength strengths selling point points appeal characteristics usp advantage advantages"],
+    [/国|市場|ターゲット|輸出先|仕向/, "target market markets country countries desired export destination destinations sales"]
+  ].map(function (t) { return [t[0], t[1].split(" ")]; });
+  function twin(j, e) {                                       /* e は、日本語の見出し j に付けた英語の見出しか */
+    if (!e || e.length > 40 || !JA.test(j) || JA.test(e) || /\d/.test(e)) return false;
+    var k = nk(j), w = e.normalize("NFKC").toLowerCase().replace(/q['’]ty/g, "qty").replace(/\([^)]*\)/g, " ").split(/[^a-z]+/).filter(Boolean);
+    return w.length > 0 && w.length < 8 && TW.some(function (t) { return t[0].test(k) && w.some(function (x) { return t[1].indexOf(x) >= 0; }) && w.every(function (x) { return t[1].indexOf(x) >= 0 || TC.indexOf(x) >= 0; }); });
+  }
+  function cellsOf(s) {                                       /* 元の決まりと同じ分け方（タブ・カンマ・縦線） */
+    var c = /\t/.test(s) ? s.split("\t") : /^"?[^",，：:|┃]{1,24}?"?\s*[,，]/.test(s) ? W.v54upldCsvSplit(s, ",，") : /^[^|┃：:]{1,24}?\s*[|┃]/.test(s) ? s.split(/[|┃]/) : null;
+    return c && c.map(function (x) { return String(x).replace(/^"|"$/g, "").trim(); });
+  }
+  function hd(x) { return tidy(x).replace(/[（(][^）)]*[）)]/g, "").trim().toLowerCase(); }
+  function enOnly(z) { return !JA.test(z) && EN2.test(z); }
+  function dg(z) { return z.replace(/\D/g, ""); }
+  function twoPart(p, box) {
+    var H = null, n = 0, R = p.split(/\r?\n/).map(function (l) {
+      var t = l.trim(), c = t && t.length <= 3000 ? cellsOf(t) : null, r = { l: l, c: c, v: null }, h;
+      if (!c || !c[0]) return r;
+      r.v = c.filter(Boolean);
+      if (r.v.length < 2 || r.v.length > 8) { r.v = null; return r; }
+      h = r.v.map(hd);
+      if (!JA.test(r.v[0]) && (twin(r.v[1], r.v[0]) || (H && H.f && JA.test(r.v[1]) && enOnly(r.v[0])) || (/^項目(?:名|名称)?$/.test(h[1]) && /^(?:items?|fields?|english|eng?|name)$/.test(h[0])))) {      /* 「Item｜項目｜English｜内容」の順 */
+        r.f = 1; r.v = [r.v[1], r.v[0]].concat(r.v.slice(2)); h = r.v.map(hd);
+      }
+      if (!H && h.length > 2 && /^項目(?:名|名称)?$/.test(h[0]) && (/^(?:items?|fields?|english|eng?|name|英語|英文|英語表記|英語名|英文名|英語項目)$/.test(h[1]) || (/^(?:内容|値|詳細|記載内容|日本語|和文)$/.test(h[1]) && h.slice(2).some(function (x) { return /^(?:english|eng?|英語|英文|英訳|英語表記|英文表記)$/.test(x); })))) {
+        r.h = 1; H = { n: c.length, f: r.f, m: c.findIndex(function (x, i) { return i > 1 && V54U_NOTECOL.test(W.v54upldLab(x)); }) };
+        return r;
+      }
+      r.t = twin(r.v[0], r.v[1]);
+      if (r.t && r.v.length > 2) n++;
+      return r;
+    }), two = !!H || n > 1, out = [];
+    if (!H && !n) return p;
+    R.forEach(function (r, i) {
+      var v = r.v, x, V = [], en = "", k, N, px;
+      if (r.h) { box.hit = 1; return; }
+      if (v && v.length === 2 && r.t && two) { box.hit = 1; return; }                          /* 値がまだ書かれていない欄（認証｜Certification） */
+      if (!v || v.length < 3 || !JA.test(v[0])) { out.push(r.l); return; }
+      k = r.t || (two && enOnly(v[1]) && !/\d/.test(v[1]) && v[1].length <= 40) ? 2 : two && JA.test(v[1]) && v.slice(2).some(enOnly) ? 1 : 0;      /* 値が始まる所（1＝英語の見出しが無い行） */
+      if (!k) { out.push(r.l); return; }
+      x = H && H.m > 1 && r.c.length === H.n ? r.c.filter(function (z, i) { return i >= k && i !== H.m && z; }) : v.slice(k);
+      if (x.length > 1 && x.every(function (z) { return !/\d/.test(z) && isLabel(z); })) N = R.slice(i + 1).find(function (q) { return q.v; });      /* 商品リストの見出しの行かもしれない（商品名｜Product Name｜価格｜MOQ）：次の行の頭が、見出しの言葉ではない */
+      if (!x.length || (N && N.v.length === v.length && !isLabel(N.v[0]))) { out.push(r.l); return; }
+      if (r.f && x.length > 1 && !JA.test(x[0]) && JA.test(x[1])) x = [x[1], x[0]].concat(x.slice(2));
+      px = /^(?:price|msrp)$/.test(W.v54upldKind(v[0]));
+      x.forEach(function (z) {
+        if (V.length && (z === V[V.length - 1] || (enOnly(z) && !(px && dg(z) && !V.some(function (y) { return dg(y) === dg(z); }))))) { if (!en && enOnly(z)) en = z; }      /* 値段は、数字が違えば別の値段（¥700｜USD 4.80）なので残す */
+        else V.push(z);
+      });
+      box.hit = 1;
+      out.push(v[0] + " | " + V.join(" | "));
+      if (en && /^(?:商品名|製品名|品名)$/.test(nk(v[0]))) out.push("英文商品名 | " + en);
+      if (en && /^(?:会社名|社名|企業名)$/.test(nk(v[0]))) out.push("英文社名 | " + en);
+    });
+    return out.join("\n");
+  }
+  function twoText(txt) {
+    var s = String(txt == null ? "" : txt), box = {}, r;
+    if (!/[|┃\t,，]\s*"?[A-Za-z]/.test(s) || !JA.test(s)) return txt;
+    if (TWO.has(s)) return TWO.get(s);
+    try { r = s.split(/^(?=【[^\n]{1,80}】[ \t]*\r?$|=== [^\n]{1,300} ===[ \t]*\r?$)/m).map(function (p) { return twoPart(p, box); }).join(""); } catch (e) { err("two", e); }
+    if (!box.hit || !r) r = txt; else I.n.two = (I.n.two | 0) + 1;
+    if (TWO.size > 60) TWO.clear();
+    TWO.set(s, r);
+    return r;
+  }
+  var oPairs = W.v54upldTextPairs, RAW = 0;                     /* RAW＝直す前の形で見る（9 の cover：規則では読みにくい表かどうか） */
+  if (typeof oPairs === "function") put("v54upldTextPairs", function (txt) { if (RAW || !on("two")) return oPairs.apply(this, arguments); var a = [].slice.call(arguments); a[0] = twoText(txt); return oPairs.apply(this, a); });
+  /* 成分表に入った日英併記の表を、「見出し・日本語の値」の行にした写し（商品の項目の取り込みに見せる分。表そのものは変えない） */
+  function jaRows(t) {
+    var R = t && t.compRows, C = t && Array.isArray(t.compCols) ? t.compCols : [], s, z;
+    if (!Array.isArray(R) || !R.some(function (r) { return Array.isArray(r) && r.length > 2; })) return null;
+    s = [C].concat(R).map(function (r) { return (Array.isArray(r) ? r : [r]).map(function (x) { return tidy(x).replace(/[|┃]/g, "／"); }).join(" | "); }).join("\n");
+    z = twoText(s);
+    return z === s ? null : z.split("\n").map(function (l) { return l.split(" | "); });
+  }
+  /* 項目名の読み替え（findKV）が広くなっても、社内だけの値段の行（最低販売価格など）を最低発注数などに入れない・製造所の会社名を産地に入れない */
+  var oKV = W.findKV, FIRM = /(?:株式|有限|合同|合資|合名)会社|[（(][株有][）)]|㈱|㈲|(?:工場|製作所|製造所)$|\b(?:co|ltd|inc|corp|llc|gmbh|plc)\b/i;
+  if (typeof oKV === "function") put("findKV", function (sheets) {
+    var a = [].slice.call(arguments), g, L2, f;
+    try {
+      if (on("cost") && Array.isArray(sheets)) a[0] = sheets.map(function (h) {
+        if (!h || !Array.isArray(h.grid)) return h;
+        var G = h.grid.filter(function (r) { return !(Array.isArray(r) && r[0] && secret(r[0])); });
+        return G.length < h.grid.length ? Object.assign({}, h, { grid: G }) : h;
+      });
+    } catch (e) { err("kv", e); a[0] = sheets; }
+    g = oKV.apply(this, a);
+    try {
+      if (on("two") && g && g.origin && FIRM.test(g.origin)) {
+        L2 = [];
+        sheets.forEach(function (h) { ((h && h.grid) || []).forEach(function (r) { var c = Array.isArray(r) ? r.map(tidy).filter(Boolean) : []; if (c.length === 2) L2.push([nk(c[0]), c[1]]); }); });
+        f = L2.find(function (r) { return r[1] === tidy(g.origin); });
+        if (f && !/原産|産地|製造[国地]|生産[国地]|origin/.test(f[0])) {
+          f = L2.find(function (r) { return /^(?:原産国|原産地|産地|生産国|生産地|製造国|製造地|countryoforigin)/.test(r[0]) && !FIRM.test(r[1]); });
+          if (f) g.origin = f[1]; else delete g.origin;
+        }
+      }
+    } catch (e) { err("kv2", e); }
+    return g;
+  });
+
   /* ───── 4. 表と見出しから機械で拾う所：全文と、拾った値を控える ───── */
   function src(name, kind, txt, i) { return { id: "S" + Date.now().toString(36) + (i || 0), name: name, kind: kind, chars: txt.length, txt: txt, on: 1, added: fn("legNow") ? W.legNow() : "" }; }
   function give(o, cx) { if (cx.kind !== "add" || !on("full") || !cx.srcs || !cx.srcs.length || (Array.isArray(o.sources) && o.sources.length)) return; var T = ten(); o.sources = parts(cx.srcs, cx, T && Array.isArray(T.sources) ? T.sources.length : 0); seen(o.sources); cx.srcs = null; }
   function shell(t) { return { src: t.src, file: t.file, targets: [], strengths: [], sources: t.sources }; }
   /* アプリは登録の後にもう一度、残した原文から空の欄を機械で埋める（v54upldFromSources）。その分も先に拾って、AI の点検にかける */
-  function second(t, segs) {
+  function second(t, segs, raw) {
     if (!t || !fn("v54upldApply") || !fn("v54upldTextPairs")) return t;
+    if (raw) { RAW = 1; try { return second(t, segs); } finally { RAW = 0; } }
     (segs || []).forEach(function (s) { try { if (s && !(fn("v54upldGarbled") && W.v54upldGarbled(s))) W.v54upldApply(t, W.v54upldTextPairs(s), { scalars: 1 }); } catch (e) { err("second", e); } });
     return t;
   }
@@ -768,10 +920,16 @@
     t.sources = left;
     try { return oFR.apply(this, arguments); } finally { t.sources = all; }
   });
-  /* 「商品の項目」の取り込みも、原文と表から保存方法・最小発注数量の空欄を機械で埋める（英語の見出し「Storage」が値になる）。
-     AI が読み終えた商品では、この2つだけ元に戻す。ほかの項目（v68attrs）と、手入力・追加ヒアリングの値はそのまま */
-  var oAB = W.v68pAbsorb, REF = [["storage", "store"], ["moq", "moq"]];
-  if (typeof oAB === "function") put("v68pAbsorb", function (t) {
+  /* 「商品の項目」の取り込みも、原文と表から保存方法・最小発注数量などの空欄を機械で埋める。日英併記の表では英語の見出し「Storage」が値になるので、日本語の値だけの写しを見せる。
+     AI が読み終えた商品では、保存方法と最小発注数量の2つだけ元に戻す。ほかの項目（v68attrs）と、手入力・追加ヒアリングの値はそのまま */
+  var oAB0 = W.v68pAbsorb, REF = [["storage", "store"], ["moq", "moq"]], oAB = function (t) {
+    var C, Z = null, n = false;
+    try { if (on("two") && t && (Z = jaRows(t)) && fn("v68pNormComp")) n = !!W.v68pNormComp(t); } catch (e) { err("ab", e); Z = null; }
+    if (!Z) return oAB0.apply(this, arguments);
+    C = t.compRows; t.compRows = Z;
+    try { return oAB0.apply(this, arguments) || n; } finally { t.compRows = C; }
+  };
+  if (typeof oAB0 === "function") put("v68pAbsorb", function (t) {
     if (!on("chk") || !t || !Array.isArray(t.sources) || !t.sources.some(function (s) { return s && s.imp25; })) return oAB.apply(this, arguments);
     var was = REF.map(function (k) { return S(t[k[1]]).trim() ? null : { v: t[k[1]], s: (t.v68src || {})[k[0]] }; }), r = oAB.apply(this, arguments);
     REF.forEach(function (k, i) {
@@ -864,7 +1022,7 @@
         cx.book = String(r.src || "");
         if (Array.isArray(t.sources) && t.sources.length === 1 && t.sources[0].name === file.name && cx.book.length > String(t.sources[0].txt || "").length) t.sources = parts([Object.assign({}, t.sources[0], { txt: cx.book })], cx);
         if (!on("book") || !on("chk") || !ai()) return t;
-        var c = cx.cover = cover(t, r.sheets, second(copyOf(t), [cx.book]));
+        var c = cx.cover = cover(t, r.sheets, second(copyOf(t), [cx.book], 1));
         var none = cx.kind === "reg" && !S(t.item).trim() && !(t._pend && t._pend.prods && t._pend.prods.length);      /* 商品名が見つからない */
         if (c.n < L.least || (c.r >= L.cover && !c.mix && !none)) return t;            /* 登録用の表・商品の一覧は、今までどおり規則だけで読む */
         if (cx.kind === "reg") paint(file.name);

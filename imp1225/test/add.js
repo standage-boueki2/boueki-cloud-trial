@@ -7,6 +7,7 @@ const SC = {
   addx: { via: "one", files: () => [F(D + "add.xlsx")], ext: ADD, want: (r) => r.nx === 1 && r.t.shelf === TS.shelf && r.t.moq === TS.moq && r.q.some((x) => x.key === "shelf" && /24か月/.test(x.prop)) && r.q.some((x) => x.key === "moq" && /360/.test(x.prop)) && r.srcs.length === 2 && !/Shelf|Port of|Carton,/.test(JSON.stringify(r.t)) },
   addxoff: { via: "one", off: 1, files: () => [F(D + "add.xlsx")], ext: ADD, want: () => true },
   addxfail: { via: "one", files: () => [F(D + "add.xlsx")], ext: "だめ", errs: 1, want: (r) => /AI の読み取りに失敗/.test(r.note) && r.t.shelf === TS.shelf },
+  addxno: { via: "one", noai: 1, files: () => [F(D + "add.xlsx")], want: (r) => r.nx === 0 && r.t.store === "冷暗所で保存" && r.t.shelf === TS.shelf && r.t.moq === TS.moq && !/Storage|Shelf|Port of|Carton,/.test(JSON.stringify(r.t)) },
   addm: { via: "many", files: () => [F(D + "memo.txt")].concat(pdfs()), ext: ADD, want: (r) => r.ns === 2 && r.nx === 1 && r.end && r.srcs.filter((x) => /AI読取済/.test(x[1])).length === 2 && r.srcs.length >= 4 },
   addmoff: { via: "many", off: 1, files: () => [F(D + "memo.txt")].concat(pdfs()), ext: ADD, want: () => true },
   addp: { via: "one", files: () => inn(/^02.*\.pptx$/).map((x) => Object.assign(x, { name: "資料.pptx" })), ext: ADD, want: (r) => r.nx === 1 && r.srcs.some((x) => x[0] === "資料.pptx" && x[2] > 5000) },
