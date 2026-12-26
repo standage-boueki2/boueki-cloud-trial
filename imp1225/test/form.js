@@ -1,5 +1,5 @@
 // 記入表・規格書（番号・区分・記入例・検査方法・根拠などの列がある物）を、ファイルのまま登録の関数に通す（引数：アプリ）。AI なし。資料は mkform.py が data/form/ に作る（全部、作り物）
-//  a いろいろな形 63・b 意地の悪い形 25・c セルの結合と化粧品 8：正しい値と比べる
+//  a いろいろな形 63・b 意地の悪い形 25・c セルの結合・化粧品・記入例の列に書いた用紙 13：正しい値と比べる
 //  f くじで形を変えた記入表 300通り：1つだけの欄の値・記入例や検査方法の言葉が残らないか（成分の表の選び方の違いは、数だけ出す）
 //  n 普通の資料 300通り：この直しあり・なしで、成分・価格の表のほかの値が変わらないか
 //  いくつもの資料を一度に・登録済みの商品に足す・貼った文
@@ -43,7 +43,7 @@ function loose(r, w) {
     };
   });
   const reg = (files, how) => p.evaluate(([f, h]) => __reg(f, h), [files, how || ""]), want = (d) => JSON.parse(fs.readFileSync(D + d + "/want.json", "utf8")), say = (ok, t, E) => { if (!ok) bad++; console.log((ok ? "○ " : "× ") + t + (E && E.length ? "\n   " + E.slice(0, 12).join("\n   ") : "")); };
-  for (const [d, nm] of [["a", "いろいろな形の記入表"], ["b", "意地の悪い形"], ["c", "セルの結合・化粧品"]]) { const W = want(d), E = []; let n = 0, slow = 0; for (const f of Object.keys(W)) { const r = await reg([[f, b64(d, f)]]), o = exact(r, W[f]); ALL[d + "/" + f] = r; n++; slow = Math.max(slow, r.ms); if (o.length) E.push(f + "　" + o.join("　")); } say(!E.length, nm + " " + n + "種類　違う資料 " + E.length + "　いちばん長い登録 " + slow + "ミリ秒", E); }
+  for (const [d, nm] of [["a", "いろいろな形の記入表"], ["b", "意地の悪い形"], ["c", "セルの結合・化粧品・書き方の違う用紙"]]) { const W = want(d), E = []; let n = 0, slow = 0; for (const f of Object.keys(W)) { const r = await reg([[f, b64(d, f)]]), o = exact(r, W[f]); ALL[d + "/" + f] = r; n++; slow = Math.max(slow, r.ms); if (o.length) E.push(f + "　" + o.join("　")); } say(!E.length, nm + " " + n + "種類　違う資料 " + E.length + "　いちばん長い登録 " + slow + "ミリ秒", E); }
   { const W = want("f"), E = []; let n = 0, k = 0; for (const f of Object.keys(W)) { const r = await reg([[f, b64("f", f)]]), [o, x] = loose(r, W[f]); ALL["f/" + f] = r; n++; k += x; if (o.length) E.push(f + "（" + W[f]._head + "）　" + o.join("　")); } say(!E.length, "くじで形を変えた記入表 " + n + "通り　違う資料 " + E.length + "（ほかに、成分の表の選び方の違い " + k + "）", E); }
   { const W = want("n"), E = [], K = new Set(["comp", "ccols", "price", "pcols", "ms", "errs"]), id = (r) => { const a = Object.assign({}, r.attrs); delete a.inci; return Object.assign({}, r, { attrs: a }); }; let n = 0, k = 0;
     for (const f of Object.keys(W)) { const x = [[f, b64("n", f)]]; await p.evaluate(() => { IMP25.opt.form = false; }); const z = await reg(x); await p.evaluate(() => { IMP25.opt.form = true; }); const r = await reg(x), A = id(z), B = id(r), o = Object.keys(B).filter((q) => !K.has(q) && J(A[q]) !== J(B[q])); ALL["n/" + f] = r; n++; if (J(z.comp) !== J(r.comp) || J(z.price) !== J(r.price)) k++; if (r.errs.length) o.push("エラー" + r.errs); if (o.length) E.push(f + "　" + o.map((q) => q + "：" + J(A[q]).slice(0, 90) + " → " + J(B[q]).slice(0, 90)).join("　")); }

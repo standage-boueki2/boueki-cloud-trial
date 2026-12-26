@@ -955,8 +955,28 @@
     try { formWalk(g, function (H, i) { if (!H.std && !H.sp) set(i, []); }, function (H, i, c) { var v = H.std ? null : formRow(H, c, exact, more); if (v) set(i, v); }, null, function (i) { set(i, []); }); } catch (e) { err("form2", e); return g; }
     return G || g;
   }
-  /* 登録で資料を開いた時に、表そのものを整える：記入例の列を空にする・答えの無い行に印を付ける・空いている区分のセルに上の区分を書く（xl＝Excel・CSV。列の位置がそろっている） */
-  function formFill(g, xl, gone) {
+  /* 答えの欄がどこも空で、記入例の列にだけ書いてある資料か（記入例の列に答えを書いてしまった用紙。「〇〇」や「例：」があれば、まだ書いていない用紙とみる） */
+  function onlyEx(G) {
+    var n = 0, bad = 0;
+    try {
+      (G || []).forEach(function (g) {
+        if (bad || !Array.isArray(g)) return;
+        var seen = {}, U = oneByOne(g), K = U ? [].concat.apply([], U) : g;
+        formWalk(K, function (H, i) { seen[i] = 1; }, function (H, i, c) {
+          seen[i] = 1;
+          c.forEach(function (v, q) {
+            v = tidy(v);
+            if (!v || q <= H.lab) return;
+            if (isOpen(H.t[q]) || (H.t[q] === "ex" && (EXV.test(v) || FAKE.test(v)))) bad = 1; else if (H.t[q] === "ex") n++;
+          });
+        });
+        K.forEach(function (r, i) { var v = seen[i] ? [] : cellsOn(r); if (v.length > 1 && named(v[0])) bad = 1; });      /* ほかの所に答えが書いてある */
+      });
+    } catch (e) { err("onlyex", e); return false; }
+    return !bad && n > 2;
+  }
+  /* 登録で資料を開いた時に、表そのものを整える：記入例の列を空にする・答えの無い行に印を付ける・空いている区分のセルに上の区分を書く（xl＝列の位置がそろっている表。swap＝記入例の列に答えを書いた用紙：答えの欄へ移す） */
+  function formFill(g, xl, gone, swap) {
     if (!Array.isArray(g)) return g;
     var U = oneByOne(g);
     if (U) g = [].concat.apply([], U);
@@ -973,7 +993,7 @@
     }, function (H, i, r) {
       var c = full(r), had = 0, hit = 0, a = H.t.indexOf("val"), lab, j, side = function (v, q) { return H.t[q] === "side" && tidy(v); };
       if (!xl && c.length !== H.n) return;
-      c.forEach(function (v, q) { if (H.t[q] === "ex" && tidy(v)) { c[q] = ""; had = hit = 1; } });
+      c.forEach(function (v, q) { if (H.t[q] === "ex" && tidy(v)) { if (swap && a >= 0 && !tidy(c[a])) c[a] = v; c[q] = ""; had = hit = 1; } });
       if (xl && H.grp.length && !tidy(c[H.lab]) && tidy(c[H.lab - 1]) && c.some(function (v, q) { return q > H.lab && tidy(v); })) { c[H.lab] = c[H.lab - 1]; hit = 1; }      /* 区分と項目がつながった行 */
       lab = tidy(c[H.lab]);
       if (xl) H.grp.forEach(function (q, k) { var v = tidy(c[q]); if (v) { up[k] = v; up.length = k + 1; } else if (lab && up[k]) { c[q] = up[k]; hit = 1; } });
@@ -983,7 +1003,7 @@
       }
       if (gone) {                                                                                /* 答えではないセル（unsay が、文のほうからも外す） */
         a = c[a] === BLANK ? H.n : c.findIndex(function (v, q) { return isOpen(H.t[q]) && tidy(v); });      /* 答えの場所。ここより後ろの備考は、そのままでよい */
-        j = full(r).map(function (v, q) { return [tidy(v), H.t[q] === "ex" ? 2 : H.t[q] === "side" && q < a && lab && named(lab) ? 1 : 0]; }).slice(H.lab + 1).filter(function (x) { return x[0]; });
+        j = full(r).map(function (v, q) { return [tidy(v), H.t[q] === "ex" ? (swap ? 0 : 2) : H.t[q] === "side" && q < a && lab && named(lab) ? 1 : 0]; }).slice(H.lab + 1).filter(function (x) { return x[0]; });
         if (j.some(function (x) { return x[1]; })) gone.push({ lab: lab, v: j });
       }
       if (hit) set(i, c);
@@ -995,7 +1015,8 @@
   var F_SHEET = /^[【（(]?(?:ご?(?:記入|入力|回答|記載)の?(?:例|見本|サンプル)|見本|例)[】）)]?\d*$/;
   function bookFill(S) {
     var ans = function (g) { return formGrid(g, 1).filter(function (r) { var c = Array.isArray(r) ? r.map(tidy).filter(Boolean) : []; return c.length > 1 && named(c[0]) && !hasUnset(c); }).length; };
-    S.forEach(function (s) { s.grid = formFill(s.grid, 1); });
+    var sw = onlyEx(S.map(function (s) { return s.grid; }));
+    S.forEach(function (s) { s.grid = formFill(s.grid, 1, null, sw); });
     S.forEach(function (s) { if (F_SHEET.test(tidy(s.name)) && S.some(function (o) { return !F_SHEET.test(tidy(o.name)) && ans(o.grid) > 2; })) s.grid = []; });
     return S;
   }
@@ -1013,7 +1034,7 @@
     S.forEach(function (s) {                                   /* タブ区切りの文は、金額のカンマで切らずに、タブで切る */
       var T = (s.grid || []).map(function (r) { return Array.isArray(r) && r.some(function (v) { return /\t/.test(v); }) ? r.join(",").split("\t").map(tidy) : r; });
       if (T.filter(function (r, i) { return r !== s.grid[i] && r.length > 1; }).length > 1) s.grid = T;
-      s.grid = formFill(s.grid, 1);
+      s.grid = formFill(s.grid, 1, null, onlyEx([s.grid]));
     });
   });
   function headOn(G) {
@@ -1063,7 +1084,9 @@
       var gone = [], G = x.grids || [];
       if (n === "extractDocx") G = await widen(file, G);
       try {
-        x.grids = headOn(G).map(function (g) { return formFill(g, even(g) ? 1 : 0, gone); });
+        G = headOn(G);
+        var sw = onlyEx(G);
+        x.grids = G.map(function (g) { return formFill(g, even(g) ? 1 : 0, gone, sw); });
         if (gone.length) x.text = unsay(String(x.text || ""), gone);
       } catch (e) { err(n, e); }
       return x;

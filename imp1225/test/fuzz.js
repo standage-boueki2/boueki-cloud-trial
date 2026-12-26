@@ -1,5 +1,5 @@
 // 資料をたくさん作って、登録の途中の処理に通す（引数：アプリのフォルダ）。資料は全部、作り物の言葉の組み合わせ（毎回同じ並び）
-// 1）普通の書き方の資料 2,500通り：直しあり・なしで、狙った所（アレルゲンの欄・文や1行の金額より価格の表を使う所）のほかは、入る値が同じか
+// 1）普通の書き方の資料 2,500通り：直しあり・なしで、狙った所（アレルゲンの欄・文や1行の金額より価格の表を使う所・見出しの「配合率」が入った成分の表や、記入表に隠れていた成分の表を、資料の表そのものに替える所）のほかは、入る値が同じか
 // 2）まぎらわしい資料 1,500通り（日英併記・要確認・確認表・工程・分析中・仕入価格・メモの文）：直しありで、おかしな値が1つも入らないか
 const L = require("./lib.js"), fs = require("fs"), path = require("path");
 (async () => {
@@ -22,15 +22,16 @@ const L = require("./lib.js"), fs = require("fs"), path = require("path");
        () => [["会社名", "住所", "電話"], ["株式会社みほん食品", "静岡県", "054-000-0000"], ["有限会社てすと製造", "愛知県", "052-000-0000"]], () => [["項目", "内容", "備考"], ["商品名", "国産はちみつ", ""], ["賞味期限", "製造日より12か月", ""], ["保存方法", "常温", ""], ["認証", "HACCP", ""]]];
       const SEN = ["お世話になっております。見本の件、ありがとうございます。", "次回は1月20日に打ち合わせをします。", "輸出は初めてです。", "工場は静岡県にあります。", "年間10万個まで作れます。"];
       const F = ["item", "co", "coEn", "itemEn", "cat", "origin", "shelf", "store", "cert", "moq", "lead", "term", "pay", "pol", "ctn", "hs", "msrp", "targets", "strengths", "allergens", "allergenNone", "priceCols", "priceRows", "dimCols", "dimRows", "compCols", "compRows"];
-      const Q = {}; let n = 0, m = 0; const S = (v) => JSON.stringify(v === undefined ? null : v), noAl = (R) => S((R || []).filter((r) => r[0] !== "アレルゲン"));
+      const Q = {}; let n = 0, m = 0, sw = 0; const S = (v) => JSON.stringify(v === undefined ? null : v), noAl = (R) => S((R || []).filter((r) => r[0] !== "アレルゲン"));
       for (let i = 0; i < 2500; i++) {
         const kv = some(KV, 0.35).map((r) => r.slice()), tb = some(TB, 0.18).map((f) => f()), se = some(SEN, 0.3), sep = pick([" | ", " | ", "："]), grids = [], L = [];
         if (kv.length) { L.push("【商品情報】"); if (sep === " | ") grids.push(kv); kv.forEach((r) => L.push(r.join(sep))); } se.forEach((x) => L.push(x)); tb.forEach((g, j) => { grids.push(g); L.push("【表" + (j + 1) + "】"); g.forEach((r) => L.push(r.join(" | "))); });
         const d = { text: L.join("\n"), grids }, z = go(d, false), t = go(d, true), one = !(z.priceRows || []).length || String(z.priceCols) === "数量帯,単価"; n++;
-        const ds = F.filter((k) => !/^allergen/.test(k) && S(t[k]) !== S(z[k]) && !(k === "compRows" && noAl(t[k]) === noAl(z[k])) && !(k === "compCols" && !(z.compRows || []).length) && !(/^price/.test(k) && one && (t.priceRows || []).length));
+        const tab = S(t.compCols) !== S(z.compCols) && (!(z.compRows || []).length || String(z.compCols) === "項目,内容,備考") && tb.some((g) => /^(?:原材料名|成分名|栄養成分|部品)/.test(g[0][0]) && S(g[0]) === S(t.compCols) && S(g.slice(1)) === noAl(t.compRows)); if (tab) sw++;
+        const ds = F.filter((k) => !/^allergen/.test(k) && !(tab && /^comp/.test(k)) && S(t[k]) !== S(z[k]) && !(k === "compRows" && noAl(t[k]) === noAl(z[k])) && !(k === "compCols" && !(z.compRows || []).length) && !(/^price/.test(k) && one && (t.priceRows || []).length));
         const P = (x) => S(((x._pend || {}).prods || []).map((p) => [p.name, (p.x.priceRows || []).length])); if (P(t) !== P(z)) ds.push("確認待ち"); if (ds.length) m++; ds.forEach((k) => note(Q, k + "：" + S(z[k]).slice(0, 120) + " → " + S(t[k]).slice(0, 120), L));
       }
-      out.push((m ? "× " : "○ ") + "普通の書き方の資料 " + n + "通り　狙った所のほかで値が変わった資料 " + m + (m ? "\n   " + tell(Q) : "")); }
+      out.push((m ? "× " : "○ ") + "普通の書き方の資料 " + n + "通り　狙った所のほかで値が変わった資料 " + m + "（成分の表が、資料の表そのものに替わった資料 " + sw + "）" + (m ? "\n   " + tell(Q) : "")); }
     { sd = 777;
       const KV = [["会社名", "Company", "株式会社みほん食品", "Mihon Foods Co., Ltd."], ["商品名", "Product Name", "国産はちみつ", "Mihon Honey"], ["カテゴリ", "Category", "食品", "Food"], ["原産国", "Country of Origin", "日本", "Japan"], ["賞味期限", "Shelf Life", "製造日より12か月", "12 months"], ["保存方法", "Storage", "常温で保存", "Room temperature"], ["認証", "Certification", "要確認", "To be confirmed"], ["リードタイム", "Lead Time", "確認中", "TBD"], ["最小発注数量", "MOQ", "240個", "240 pcs"], ["アレルゲン", "Allergens", "小麦、卵", "Wheat, Egg"], ["アレルゲン", "Allergens", "不使用", "None"], ["原材料", "Ingredients", "はちみつ、柚子果汁", "Honey, Yuzu juice"], ["仕入価格", "Cost Price", "¥400", "JPY 400"], ["卸価格", "Wholesale Price", "800円", "JPY 800"], ["取引条件", "Trade Terms", "FOB 横浜", "FOB Yokohama"]];
       const TB = [() => [["確認項目", "要否", "備考"], ["賞味期限の書き方", "◯", "国ごとに確かめる"], ["アレルゲン表示", "◯", "28品目"], ["成分の分析証明", "×", "要確認"], ["原産地証明書", "◯", ""]], () => [["工程", "内容", "温度"], ["1 充填", "瓶に詰める", "20℃"], ["2 検査", "目で見る", "20℃"], ["3 梱包", "箱に入れる", "20℃"]],
