@@ -21,6 +21,8 @@ const L = require("./lib.js");
     T("英語の見出しのいろいろ", "最小発注数量 | Minimum Order Q'ty (MOQ) | 240個 | 240 pcs\nリードタイム | Lead time (days) | 受注から3週間 | 3 weeks\n仕出港 | Port of Loading | 横浜港 | Yokohama\nカートン入数 | Carton | 24個入り | 24 pcs per carton\n支払条件 | Payment Terms | 前払い | T/T in advance", [["最小発注数量", "240個"], ["リードタイム", "受注から3週間"], ["仕出港", "横浜港"], ["カートン入数", "24個入り"], ["支払条件", "前払い"]]);
     T("まだ書かれていない欄", tb(["項目", "Item", "内容", "English"], [["商品名", "Product Name", "はちみつ", "Honey"], ["認証", "Certification"], ["HSコード", "HS Code"]]), [["商品名", "はちみつ"], ["英文商品名", "Honey"]]);
     T("値が英字だけ", tb(["項目", "Item", "内容", "English"], [["商品名", "Product Name", "MIHON", "Mihon Lip Balm"], ["取引条件", "Trade Terms", "FOB 東京", "FOB Tokyo"], ["HSコード", "HS Code", "0409.00", "0409.00"]]), [["商品名", "MIHON"], ["英文商品名", "Mihon Lip Balm"], ["取引条件", "FOB 東京"], ["HSコード", "0409.00"]]);
+    T("数字の入った英語の見出し", tb(["項目", "Item", "内容", "English"], [["アレルゲン28品目", "28 Allergens (Japan)", "不使用", "None"], ["最低ロット（24個入り）", "MOQ (24 pcs)", "240個", "240 pcs"]]), [["アレルゲン28品目", "不使用"], ["最低ロット（24個入り）", "240個"]]);
+    same("数字の合わない英字は、見出しの英訳とみなさない", "容量200g | Size 7oz | 12個\n容量300g | Size 10oz | 24個");
     T("値段の段", "卸価格 | Wholesale Price | 100個 800円 | 500個 700円", [["卸価格", "100個 800円／500個 700円"]]);
     same("商品リスト", "【商品リスト】\n商品名 | Product Name | 価格 | MOQ\n柚子はちみつ | Yuzu Honey | 800円 | 240個\n生姜はちみつ | Ginger Honey | 850円 | 240個");
     same("記入表", "項目 | 内容 | 備考\n商品名 | はちみつ | 例\n最低ロット | 240個 | ケース単位\n認証 | HACCP | 取得済み");
