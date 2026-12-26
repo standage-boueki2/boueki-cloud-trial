@@ -12,6 +12,7 @@ C = {"co": (["会社名", "メーカー名", "販売者", "製造元", "企業�
      "whole": (["卸価格", "卸売価格（税抜）", "卸価格（円）", "卸売価格"], ["Wholesale price", "Wholesale Price (JPY)"]), "moq": (["最小ロット", "最低発注数量", "MOQ", "最小発注数量", "最低ロット"], ["MOQ", "Minimum order", "Min. order qty"]),
      "case": (["入数", "ケース入数", "1ケース入数"], ["Qty per case", "Case pack"]), "shelf": (["賞味期限", "保存期間", "消費期限"], ["Shelf life", "Best before"]), "store": (["保存方法", "保管方法"], ["Storage", "Storage conditions"]),
      "origin": (["原産国", "生産国", "製造国"], ["Country of origin", "Origin"]), "hs": (["HSコード"], ["HS code"]), "cert": (["認証", "取得認証"], ["Certification", "Certificates"]), "note": (["備考", "特記事項"], ["Notes", "Remarks"])}
+ITEM = ["商品名", "製品名", "品名", "商品名称", "商品名", "品名・規格", "商品名（日本語）", "商品名／容量", "①商品名", "取扱商品名", "提案商品", "アイテム名", "品番・品名", "製品"], ["Item name", "Product name", "Product", "Description", "Product Name (JP)", "Item"]
 NM = ["ゆずドレッシング", "黒ごまラテ", "米粉めん", "干し柿", "青じそ味噌", "柚子こしょう", "ほうじ茶ラテ", "いちじくジャム", "わかめスープ", "しょうが湯"]
 SZ = [["W (cm)", "D (cm)", "H (cm)"], ["幅", "奥行", "高さ"], ["幅（cm）", "奥行（cm）", "高さ（cm）"], ["W", "D", "H"], ["W/cm", "D/cm", "H/cm"], ["Width", "Depth", "Height"], ["横(cm)", "縦(cm)", "高さ(cm)"], ["W - cm", "D - cm", "H - cm"], ["幅cm", "奥行cm", "高さcm"]]
 def val(k, i, v): return {"co": "架空食品株式会社", "brand": "架空", "jan": "49000000004%02d" % i, "sku": "K-%02d" % i, "cat": "食品", "retail": v["retail"], "whole": v["whole"], "moq": v["moq"], "case": v["case"], "shelf": v["shelf"], "store": v["store"], "origin": "日本", "hs": "2103.90", "cert": v["cert"], "note": v["note"]}[k]
@@ -22,7 +23,7 @@ def one(n):
     mark = R.choice(["", "", "No", "区分"]); exm = R.choice([0, 0, 1, 2]); title = R.random() < 0.3; unitrow = style.endswith("+u"); su = R.choice(SZ); flat = size and not unitrow; bare = su[0] in ("W", "幅", "Width")
     lab = {}; eng = {}
     for k in cols:
-        if k == "item": lab[k], eng[k] = R.choice(["商品名", "製品名", "品名", "商品名称"]), R.choice(["Item name", "Product name", "Product"])
+        if k == "item": lab[k], eng[k] = R.choice(ITEM[0]), R.choice(ITEM[1])
         elif k != "size": lab[k], eng[k] = R.choice(C[k][0]), R.choice(C[k][1])
     def line(f, sz, m=""):
         o = [m] if mark else []

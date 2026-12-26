@@ -175,10 +175,10 @@
 コンテナ入数=1,200ケース > ctn
 パレット積付=40ケース > ctn
 パレットサイズ=1100×1100 > dim
-英語名=Aoba Rice Noodles > itemEn
-英語表記=Aoba Rice Noodles > itemEn
-英文名称=Aoba Rice Noodles > itemEn
-英文社名=Aoba Foods Co., Ltd. > coEn
+英語名=Mihon Rice Noodles > itemEn
+英語表記=Mihon Rice Noodles > itemEn
+英文名称=Mihon Rice Noodles > itemEn
+英文社名=Mihon Foods Co., Ltd. > coEn
 英語ラベル=あり
 英語対応=できます
 英語資料=なし

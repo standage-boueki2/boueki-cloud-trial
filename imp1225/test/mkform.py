@@ -4,10 +4,10 @@ import openpyxl, os, json, csv, io, random, re, sys
 from docx import Document
 from pptx import Presentation
 from pptx.util import Inches
-# SEED=3 のように付けると、くじの組（n・f・h・s・t）を別のくじで作る（出力は data/form_3/）
+# SEED=3 のように付けると、くじの組（n・f・h・s・t）を別のくじで作る（出力は data/form_3/）。SEED=w3 は、見出しの言葉もいろいろに変える
 SEED = os.environ.get("SEED", "")
 TOP = (sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "form" + ("_" + SEED if SEED else ""))).rstrip("/") + "/"
-def rnd(n): return random.Random(int(str(n) + SEED))
+def rnd(n): return random.Random(int(str(n) + SEED.lstrip("w")))
 def start(d):
     global D, W
     D, W = TOP + d + "/", {}; os.makedirs(D, exist_ok=True)
@@ -389,6 +389,7 @@ def many():
         c, i = r.choice(CO), r.choice(IT)
         return dict(co=c[0], coEn=c[1], item=i[0], itemEn=i[1], cat=i[2], comp=i[3], al=i[4], shelf=r.choice(SH), store=r.choice(ST), moq=r.choice(MO), lead=r.choice(LE), cert=r.choice(CE), msrp=r.choice(MS), price=r.choice(WH), origin=r.choice(OR))
     LB = {"co": ["会社名", "貴社名", "会社名（正式名称）"], "coEn": ["英文社名", "会社名（英語）"], "item": ["商品名", "製品名"], "itemEn": ["英文商品名", "商品名（英語）"], "cat": ["カテゴリー", "カテゴリ", "商品カテゴリ"], "comp": ["原材料名", "原材料"], "al": ["アレルゲン"], "shelf": ["賞味期限"], "store": ["保存方法", "保管方法"], "moq": ["最小ロット", "最小発注数量", "MOQ"], "lead": ["リードタイム", "納期"], "cert": ["認証", "取得認証"], "msrp": ["希望小売価格"], "price": ["卸価格"], "origin": ["産地", "原産国"]}
+    if SEED.startswith("w"): LB = {"co": ["会社名", "貴社名", "御社名", "企業名", "メーカー名", "製造者名", "製造者", "会社名称", "会社名（必須）"], "coEn": ["英文社名", "会社名（英語）", "会社名（英文）", "英語社名"], "item": ["商品名", "製品名", "品名", "商品名称", "製品名称", "品名・規格", "商品名／規格", "商品名（日本語）", "商品名（必須）", "正式商品名"], "itemEn": ["英文商品名", "商品名（英語）", "商品名（英文）", "英語商品名", "製品名（英語）"], "cat": ["カテゴリー", "カテゴリ", "商品カテゴリ", "商品カテゴリー"], "comp": ["原材料名", "原材料", "原材料名（日本語）"], "al": ["アレルゲン", "アレルギー物質", "アレルギー表示", "特定原材料等"], "shelf": ["賞味期限", "賞味期限（未開封）", "消費期限", "賞味期限・消費期限"], "store": ["保存方法", "保管方法", "保存条件", "保存方法（開封前）"], "moq": ["最小ロット", "最小発注数量", "MOQ", "最低ロット", "最低発注数量", "最小発注単位", "最小ロット（MOQ）"], "lead": ["リードタイム", "納期", "標準納期", "納期・リードタイム"], "cert": ["認証", "取得認証", "取得規格・認証", "認証（取得済み）"], "msrp": ["希望小売価格", "メーカー希望小売価格", "参考小売価格", "希望小売価格（税抜）", "小売価格"], "price": ["卸価格", "卸売価格", "卸単価", "卸価格（税抜）"], "origin": ["産地", "原産国", "原産地", "生産国", "製造国"]}
     def kvs(r, v, p=0.8, need=("co", "item")):
         return [(k, r.choice(LB[k]), v[k]) for k in ("co", "coEn", "item", "itemEn", "cat", "origin", "comp", "al", "shelf", "store", "msrp", "price", "moq", "lead", "cert") if v[k] and (k in need or r.random() < p)]
     def tables(r):
@@ -422,7 +423,7 @@ def many():
             for k in ks: rows = rows + [[], ["■" + k] if r.random() < 0.5 else [], *T[k]]
             sheets = [("基本情報", rows)]
         if r.random() < 0.3: sheets.insert(r.randint(0, len(sheets)), ("メモ", [[s] for s in r.sample(SEN, 2)]))
-        kind = r.choice(["xlsx", "xlsx", "xlsx", "csv", "docx"]); W[save("n%03d" % n, sheets, kind)] = {"_kind": "/".join(ks), "_head": "|".join(head[0]) if head else ""}
+        kind = r.choice(["xlsx", "xlsx", "xlsx", "csv", "docx"]); W[save("n%03d" % n, sheets, kind)] = {"_kind": "/".join(ks), "_head": "|".join(head[0]) if head else "", "_kv": {k: b for k, a, b in kv}}
     finish()
     # 記入表：見出しの列の並びをいろいろに変える。答えの無い欄を混ぜ、記入例・検査方法などの列には、答えではない言葉を入れる
     EX = {"co": "株式会社〇〇", "coEn": "Example Trading Inc.", "item": "みかんジャム", "itemEn": "Orange Jam", "cat": "飲料", "comp": "みかん、砂糖", "al": "そば・落花生", "shelf": "製造日より6か月", "store": "冷凍（-18℃）", "moq": "999箱", "lead": "受注から99日", "cert": "有機JAS", "msrp": "¥9,999", "price": "¥8,888", "origin": "愛媛県"}
